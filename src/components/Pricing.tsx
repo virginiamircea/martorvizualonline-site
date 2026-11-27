@@ -83,7 +83,9 @@ export function CheckoutModal({ plan, onClose, onPaid }: CheckoutModalProps) {
             </h3>
             <p className="flex items-center gap-1 text-xs text-emerald-700">
               <Gift className="h-3 w-3" />{' '}
-              {isRo ? 'Perioadă de lansare 100% gratuită — fără card bancar' : '100% Free Launch Period — No credit card required'}
+              {isRo
+                ? 'Perioadă de lansare 100% gratuită — fără card bancar'
+                : '100% Free Launch Period — No credit card required'}
             </p>
           </div>
           <button
@@ -207,51 +209,56 @@ export default function Pricing({ onPaid }: PricingProps) {
                   {isRo ? 'GRATUIT LA LANSARE' : 'FREE AT LAUNCH'}
                 </span>
               )}
+
               <h3
-                className={`font-serif text-lg font-bold ${plan.popular ? 'text-white' : 'text-navy-900'}`}
+                className={`font-serif text-lg font-bold ${
+                  plan.popular ? 'text-white' : 'text-navy-900'
+                }`}
               >
                 {plan.name}
               </h3>
-              <div className="mt-3 flex items-baseline gap-1">
-                <span className="font-serif text-4xl font-bold">{plan.price}</span>
-                {plan.unit && (
-                  <span
-                    className={`text-sm ${plan.popular ? 'text-slate-300' : 'text-slate-500'}`}
-                  >
-                    {plan.unit}
-                  </span>
-                )}
+
+              <div className="mt-4 flex items-baseline gap-1">
+                <span
+                  className={`font-serif text-4xl font-bold ${
+                    plan.popular ? 'text-white' : 'text-navy-900'
+                  }`}
+                >
+                  {plan.price}
+                </span>
+                <span
+                  className={`text-sm ${
+                    plan.popular ? 'text-slate-300' : 'text-slate-500'
+                  }`}
+                >
+                  {plan.unit}
+                </span>
               </div>
+
               <ul className="mt-6 flex-1 space-y-3 text-sm">
-                {plan.features.map((feat, idx) => (
+                {plan.features.map((feature, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
                     <Check
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
                         plan.popular ? 'text-gold-400' : 'text-emerald-600'
                       }`}
                     />
-                    <span className={plan.popular ? 'text-slate-200' : 'text-slate-600'}>
-                      {feat}
+                    <span
+                      className={
+                        plan.popular ? 'text-slate-200' : 'text-slate-600'
+                      }
+                    >
+                      {feature}
                     </span>
                   </li>
                 ))}
               </ul>
+
               <button
                 onClick={() => setCheckoutPlan(plan)}
-                className={`mt-8 w-full rounded-lg px-5 py-3 text-sm font-bold transition-colors ${
+                className={`mt-8 w-full rounded-lg px-4 py-3 text-sm font-bold transition-colors ${
                   plan.popular
                     ? 'bg-gold-500 text-navy-900 hover:bg-gold-400'
                     : 'bg-navy-900 text-white hover:bg-navy-700'
                 }`}
               >
-                {isRo ? 'Activează Gratuit (0 EUR)' : 'Activate Free (0 EUR)'}
-              </button>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {checkoutPlan && (
-        <CheckoutModal
-          plan={checkoutPlan}
-          onClose={() => setCheckoutPlan(null)}
