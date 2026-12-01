@@ -1,990 +1,152 @@
-import { useState } from 'react';
-import { ShieldCheck, ShieldAlert, Upload, Search, FileCheck2 } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n';
-import { computeSha256, formatUtc, isValidSha256 } from '@/lib/hash';
+import React, { useState } from 'react';
+import { ShieldCheck, FileCheck, AlertCircle, Upload, Search } from 'lucide-react';
 
-interface CertRecord {
-  certificate_id: string;
-  file_name: string;
-  file_size: number;
-  hash_sha256: string;
-  registered_at: string;
-}
+export const Verification: React.FC = () => {
+  const [fileHash, setFileHash] = useState<string>('');
+  const [expectedHash, setExpectedHash] = useState<string>('');
+  const [fileName, setFileName] = useState<string>('');
+  const [isCalculating, setIsCalculating] = useState<boolean>(false);
 
-interface VerificationProps {
-  records: CertRecord[];
-}
-
-export default function Verification({ records }: VerificationProps) {
-  const { t, lang } = useLanguage();
-  const [hashInput, setHashInput] = useState('');
-  const [checkedHash, setCheckedHash] = useState<string | null>(null);
-  const [matchedRecord, setMatchedRecord] = useState<CertRecord | null>(null);
-  const [computing, setComputing] = useState(false);
-
-  const verifyHash = (rawHash: string) => {
-    const clean = rawHash.trim().toLowerCase();
-    if (!isValidSha256(clean)) {
-      setCheckedHash(clean || 'invalid');
-      setMatchedRecord(null);
-      return;
-    }
-    const found = records.find((r) => r.hash_sha256.toLowerCase() === clean) || null;
-    setCheckedHash(clean);
-    setMatchedRecord(found);
-  };
-
-  const handleFileVerify = async (file: File) => {
-    setComputing(true);
+  const calculateSHA256 = async (file: File) => {
+    setIsCalculating(true);
+    setFileName(file.name);
     try {
-      const res = await computeSha256(file);
-      setHashInput(res.hash);
-      verifyHash(res.hash);
+      const arrayBuffer = await file.arrayBuffer();
+      const hashBuffer = await crypto.subtle.digest('SHA-256', arrayBuffer);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+      setFileHash(hashHex);
+    } catch (error) {
+      console.error('Eroare la calcularea hash-ului:', error);
     } finally {
-      setComputing(false);
+      setIsCalculating(false);
     }
   };
 
-  const notMatchedTitle =
-    lang === 'ro' ? 'DOCUMENT NEDOVEDIT SAU MODIFICAT' : t.verifyNotMatched;
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const selectedFile = e.target.files?.item(0);
+    if (selectedFile) {
+      calculateSHA256(selectedFile);
+    }
+  };
+
+  const normalizedFileHash = fileHash.trim().toLowerCase();
+  const normalizedExpectedHash = expectedHash.trim().toLowerCase();
+  const hasBothHashes = normalizedFileHash.length > 0 && normalizedExpectedHash.length > 0;
+  const isMatch = hasBothHashes && normalizedFileHash === normalizedExpectedHash;
 
   return (
-    <section id="verify" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-            <FileCheck2 className="h-3.5 w-3.5" />
-            {lang === 'ro' ? 'Verificare publică' : 'Public Verification'}
-          </span>
-          <h2 className="mt-3 font-serif text-3xl font-bold text-navy-900 sm:text-4xl">
-            {t.verifyTitle}
+    <section id="verificare" className="py-16 px-4 bg-slate-900 border-t border-slate-800">
+      <div className="max-w-4xl mx-auto">
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium mb-4">
+            <ShieldCheck className="w-4 h-4" />
+            Verificare Independentă 100% Locală
+          </div>
+          <h2 className="text-3xl font-bold text-white mb-4">
+            Verifică Autenticitatea unui Document
           </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
-            {t.verifySubtitle}
+          <p className="text-slate-400 max-w-2xl mx-auto">
+            Încarcă fișierul original și lipește amprenta SHA-256 din certificatul tău NotarHash.
+            Fișierul nu părăsește niciodată dispozitivul tău.
           </p>
         </div>
 
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm sm:p-8">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-colors hover:border-emerald-500 hover:bg-emerald-50/30">
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.item(0);
-                if (file) handleFileVerify(file);
-              }}
-            />
-            <Upload className="h-8 w-8 text-emerald-600" />
-            <span className="mt-2 text-sm font-bold text-navy-900">
-              {computing ? t.computing : t.verifyDropTitle}
-            </span>
-            <span className="mt-1 text-xs text-slate-500">{t.verifyDropSubtitle}</span>
-          </label>
-
-          <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>{t.verifyOr}</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
-              placeholder={t.verifyHashPlaceholder}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-navy-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-            <button
-              onClick={() => verifyHash(hashInput)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800"
-            >
-              <Search className="h-4 w-4" />
-              <span>{t.verifyButton}</span>
-            </button>
-          </div>
-
-          {checkedHash && matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-5 text-emerald-950">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="h-7 w-7 shrink-0 text-emerald-600" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-extrabold text-emerald-900">
-                    {t.verifyMatched}
-                  </h3>
-                  <p className="mt-1 text-xs text-emerald-800 sm:text-sm">
-                    {t.verifyHashKnown}
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-white/80 p-3 text-xs sm:grid-cols-3">
-                    <div>
-                      <span className="text-slate-500">{t.verifyCertId}:</span>
-                      <p className="font-mono font-bold text-navy-900">
-                        {matchedRecord.certificate_id}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyOriginalName}:</span>
-                      <p className="truncate font-semibold text-navy-900">
-                        {matchedRecord.file_name}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyRecordedOn}:</span>
-                      <p className="font-semibold text-navy-900">
-                        {formatUtc(matchedRecord.registered_at, lang)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
+        <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl space-y-6">
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              1. Selectează fișierul pe care dorești să îl verifici
+            </label>
+            <label className="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-600 hover:border-emerald-500 rounded-xl cursor-pointer bg-slate-900/50 transition-colors">
+              <div className="flex flex-col items-center justify-center pt-5 pb-6">
+                <Upload className="w-8 h-8 text-emerald-400 mb-2" />
+                <p className="text-sm text-slate-300">
+                  {fileName ? (
+                    <span className="font-semibold text-emerald-400">{fileName}</span>
+                  ) : (
+                    <span>Click pentru a alege fișierul din computer sau telefon</span>
+                  )}
+                </p>
+                <p className="text-xs text-slate-500 mt-1">
+                  Orice format: PDF, DOCX, JPG, MP4, ZIP etc.
+                </p>
               </div>
+              <input type="file" className="hidden" onChange={handleFileChange} />
+            </label>
+          </div>
+
+          {isCalculating && (
+            <div className="text-center text-sm text-emerald-400 animate-pulse">
+              Se calculează amprenta criptografică SHA-256...
             </div>
           )}
 
-          {checkedHash && !matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-rose-500 bg-rose-50 p-5 text-rose-950">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="h-7 w-7 shrink-0 text-rose-600" />
-                <div>
-                  <h3 className="text-base font-extrabold text-rose-900">
-                    {notMatchedTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-rose-800 sm:text-sm">
-                    {t.verifyHashUnknown}
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-rose-700">
-                    {t.verifyNoMatchHint}
-                  </p>
-                </div>
-              </div>
+          {fileHash && (
+            <div className="bg-slate-900/80 border border-slate-700 rounded-lg p-4">
+              <span className="text-xs uppercase tracking-wider text-slate-400 block mb-1">
+                Amprenta SHA-256 calculată acum:
+              </span>
+              <code className="text-xs md:text-sm text-emerald-400 break-all font-mono">
+                {fileHash}
+              </code>
+            </div>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-slate-300 mb-2">
+              2. Lipește amprenta SHA-256 din dovada ta (64 caractere)
+            </label>
+            <div className="relative">
+              <Search className="w-5 h-5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={expectedHash}
+                onChange={(e) => setExpectedHash(e.target.value)}
+                placeholder="Ex: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-mono text-sm"
+              />
+            </div>
+          </div>
+
+          {hasBothHashes && (
+            <div
+              className={`p-4 rounded-xl border flex items-start gap-3 ${
+                isMatch
+                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
+                  : 'bg-red-500/10 border-red-500/30 text-red-300'
+              }`}
+            >
+              {isMatch ? (
+                <>
+                  <FileCheck className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="font-semibold text-emerald-400">
+                      DOCUMENT AUTENTIC ȘI NEMODIFICAT
+                    </h4>
+                    <p className="text-sm mt-1">
+                      Amprenta criptografică a fișierului corespunde 100% cu codul introdus.
+                      Fișierul nu a suferit nicio modificare (nici măcar un singur bit).
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <AlertCircle className="w-6 h-6 text-red-400 shrink-0 mt-0.5" />
+                  <div>
+                    <h4 className="font-semibold text-red-400">
+                      ATENȚIE: AMPRENTELE NU CORESPUND
+                    </h4>
+                    <p className="text-sm mt-1">
+                      Fișierul selectat diferă de cel pentru care a fost emis codul SHA-256 sau
+                      codul introdus conține o eroare.
+                    </p>
+                  </div>
+                </>
+              )}
             </div>
           )}
         </div>
       </div>
     </section>
   );
-}
-import { useState } from 'react';
-import { ShieldCheck, ShieldAlert, Upload, Search, FileCheck2 } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n';
-import { computeSha256, formatUtc, isValidSha256 } from '@/lib/hash';
-
-interface CertRecord {
-  certificate_id: string;
-  file_name: string;
-  file_size: number;
-  hash_sha256: string;
-  registered_at: string;
-}
-
-interface VerificationProps {
-  records: CertRecord[];
-}
-
-export default function Verification({ records }: VerificationProps) {
-  const { t, lang } = useLanguage();
-  const [hashInput, setHashInput] = useState('');
-  const [checkedHash, setCheckedHash] = useState<string | null>(null);
-  const [matchedRecord, setMatchedRecord] = useState<CertRecord | null>(null);
-  const [computing, setComputing] = useState(false);
-
-  const verifyHash = (rawHash: string) => {
-    const clean = rawHash.trim().toLowerCase();
-    if (!isValidSha256(clean)) {
-      setCheckedHash(clean || 'invalid');
-      setMatchedRecord(null);
-      return;
-    }
-    const found = records.find((r) => r.hash_sha256.toLowerCase() === clean) || null;
-    setCheckedHash(clean);
-    setMatchedRecord(found);
-  };
-
-  const handleFileVerify = async (file: File) => {
-    setComputing(true);
-    try {
-      const res = await computeSha256(file);
-      setHashInput(res.hash);
-      verifyHash(res.hash);
-    } finally {
-      setComputing(false);
-    }
-  };
-
-  const notMatchedTitle =
-    lang === 'ro' ? 'DOCUMENT NEDOVEDIT SAU MODIFICAT' : t.verifyNotMatched;
-
-  return (
-    <section id="verify" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-            <FileCheck2 className="h-3.5 w-3.5" />
-            {lang === 'ro' ? 'Verificare publică' : 'Public Verification'}
-          </span>
-          <h2 className="mt-3 font-serif text-3xl font-bold text-navy-900 sm:text-4xl">
-            {t.verifyTitle}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
-            {t.verifySubtitle}
-          </p>
-        </div>
-
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm sm:p-8">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-colors hover:border-emerald-500 hover:bg-emerald-50/30">
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.item(0);
-                if (file) handleFileVerify(file);
-              }}
-            />
-            <Upload className="h-8 w-8 text-emerald-600" />
-            <span className="mt-2 text-sm font-bold text-navy-900">
-              {computing ? t.computing : t.verifyDropTitle}
-            </span>
-            <span className="mt-1 text-xs text-slate-500">{t.verifyDropSubtitle}</span>
-          </label>
-
-          <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>{t.verifyOr}</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
-              placeholder={t.verifyHashPlaceholder}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-navy-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-            <button
-              onClick={() => verifyHash(hashInput)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800"
-            >
-              <Search className="h-4 w-4" />
-              <span>{t.verifyButton}</span>
-            </button>
-          </div>
-
-          {checkedHash && matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-5 text-emerald-950">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="h-7 w-7 shrink-0 text-emerald-600" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-extrabold text-emerald-900">
-                    {t.verifyMatched}
-                  </h3>
-                  <p className="mt-1 text-xs text-emerald-800 sm:text-sm">
-                    {t.verifyHashKnown}
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-white/80 p-3 text-xs sm:grid-cols-3">
-                    <div>
-                      <span className="text-slate-500">{t.verifyCertId}:</span>
-                      <p className="font-mono font-bold text-navy-900">
-                        {matchedRecord.certificate_id}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyOriginalName}:</span>
-                      <p className="truncate font-semibold text-navy-900">
-                        {matchedRecord.file_name}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyRecordedOn}:</span>
-                      <p className="font-semibold text-navy-900">
-                        {formatUtc(matchedRecord.registered_at, lang)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {checkedHash && !matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-rose-500 bg-rose-50 p-5 text-rose-950">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="h-7 w-7 shrink-0 text-rose-600" />
-                <div>
-                  <h3 className="text-base font-extrabold text-rose-900">
-                    {notMatchedTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-rose-800 sm:text-sm">
-                    {t.verifyHashUnknown}
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-rose-700">
-                    {t.verifyNoMatchHint}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-import { useState } from 'react';
-import { ShieldCheck, ShieldAlert, Upload, Search, FileCheck2 } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n';
-import { computeSha256, formatUtc, isValidSha256 } from '@/lib/hash';
-
-interface CertRecord {
-  certificate_id: string;
-  file_name: string;
-  file_size: number;
-  hash_sha256: string;
-  registered_at: string;
-}
-
-interface VerificationProps {
-  records: CertRecord[];
-}
-
-export default function Verification({ records }: VerificationProps) {
-  const { t, lang } = useLanguage();
-  const [hashInput, setHashInput] = useState('');
-  const [checkedHash, setCheckedHash] = useState<string | null>(null);
-  const [matchedRecord, setMatchedRecord] = useState<CertRecord | null>(null);
-  const [computing, setComputing] = useState(false);
-
-  const verifyHash = (rawHash: string) => {
-    const clean = rawHash.trim().toLowerCase();
-    if (!isValidSha256(clean)) {
-      setCheckedHash(clean || 'invalid');
-      setMatchedRecord(null);
-      return;
-    }
-    const found = records.find((r) => r.hash_sha256.toLowerCase() === clean) || null;
-    setCheckedHash(clean);
-    setMatchedRecord(found);
-  };
-
-  const handleFileVerify = async (file: File) => {
-    setComputing(true);
-    try {
-      const res = await computeSha256(file);
-      setHashInput(res.hash);
-      verifyHash(res.hash);
-    } finally {
-      setComputing(false);
-    }
-  };
-
-  const notMatchedTitle =
-    lang === 'ro' ? 'DOCUMENT NEDOVEDIT SAU MODIFICAT' : t.verifyNotMatched;
-
-  return (
-    <section id="verify" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-            <FileCheck2 className="h-3.5 w-3.5" />
-            {lang === 'ro' ? 'Verificare publică' : 'Public Verification'}
-          </span>
-          <h2 className="mt-3 font-serif text-3xl font-bold text-navy-900 sm:text-4xl">
-            {t.verifyTitle}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
-            {t.verifySubtitle}
-          </p>
-        </div>
-
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm sm:p-8">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-colors hover:border-emerald-500 hover:bg-emerald-50/30">
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.item(0);
-                if (file) handleFileVerify(file);
-              }}
-            />
-            <Upload className="h-8 w-8 text-emerald-600" />
-            <span className="mt-2 text-sm font-bold text-navy-900">
-              {computing ? t.computing : t.verifyDropTitle}
-            </span>
-            <span className="mt-1 text-xs text-slate-500">{t.verifyDropSubtitle}</span>
-          </label>
-
-          <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>{t.verifyOr}</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
-              placeholder={t.verifyHashPlaceholder}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-navy-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-            <button
-              onClick={() => verifyHash(hashInput)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800"
-            >
-              <Search className="h-4 w-4" />
-              <span>{t.verifyButton}</span>
-            </button>
-          </div>
-
-          {checkedHash && matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-5 text-emerald-950">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="h-7 w-7 shrink-0 text-emerald-600" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-extrabold text-emerald-900">
-                    {t.verifyMatched}
-                  </h3>
-                  <p className="mt-1 text-xs text-emerald-800 sm:text-sm">
-                    {t.verifyHashKnown}
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-white/80 p-3 text-xs sm:grid-cols-3">
-                    <div>
-                      <span className="text-slate-500">{t.verifyCertId}:</span>
-                      <p className="font-mono font-bold text-navy-900">
-                        {matchedRecord.certificate_id}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyOriginalName}:</span>
-                      <p className="truncate font-semibold text-navy-900">
-                        {matchedRecord.file_name}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyRecordedOn}:</span>
-                      <p className="font-semibold text-navy-900">
-                        {formatUtc(matchedRecord.registered_at, lang)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {checkedHash && !matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-rose-500 bg-rose-50 p-5 text-rose-950">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="h-7 w-7 shrink-0 text-rose-600" />
-                <div>
-                  <h3 className="text-base font-extrabold text-rose-900">
-                    {notMatchedTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-rose-800 sm:text-sm">
-                    {t.verifyHashUnknown}
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-rose-700">
-                    {t.verifyNoMatchHint}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-import { useState } from 'react';
-import { ShieldCheck, ShieldAlert, Upload, Search, FileCheck2 } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n';
-import { computeSha256, formatUtc, isValidSha256 } from '@/lib/hash';
-
-interface CertRecord {
-  certificate_id: string;
-  file_name: string;
-  file_size: number;
-  hash_sha256: string;
-  registered_at: string;
-}
-
-interface VerificationProps {
-  records: CertRecord[];
-}
-
-export default function Verification({ records }: VerificationProps) {
-  const { t, lang } = useLanguage();
-  const [hashInput, setHashInput] = useState('');
-  const [checkedHash, setCheckedHash] = useState<string | null>(null);
-  const [matchedRecord, setMatchedRecord] = useState<CertRecord | null>(null);
-  const [computing, setComputing] = useState(false);
-
-  const verifyHash = (rawHash: string) => {
-    const clean = rawHash.trim().toLowerCase();
-    if (!isValidSha256(clean)) {
-      setCheckedHash(clean || 'invalid');
-      setMatchedRecord(null);
-      return;
-    }
-    const found = records.find((r) => r.hash_sha256.toLowerCase() === clean) || null;
-    setCheckedHash(clean);
-    setMatchedRecord(found);
-  };
-
-  const handleFileVerify = async (file: File) => {
-    setComputing(true);
-    try {
-      const res = await computeSha256(file);
-      setHashInput(res.hash);
-      verifyHash(res.hash);
-    } finally {
-      setComputing(false);
-    }
-  };
-
-  const notMatchedTitle =
-    lang === 'ro' ? 'DOCUMENT NEDOVEDIT SAU MODIFICAT' : t.verifyNotMatched;
-
-  return (
-    <section id="verify" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-            <FileCheck2 className="h-3.5 w-3.5" />
-            {lang === 'ro' ? 'Verificare publică' : 'Public Verification'}
-          </span>
-          <h2 className="mt-3 font-serif text-3xl font-bold text-navy-900 sm:text-4xl">
-            {t.verifyTitle}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
-            {t.verifySubtitle}
-          </p>
-        </div>
-
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm sm:p-8">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-colors hover:border-emerald-500 hover:bg-emerald-50/30">
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.item(0);
-                if (file) handleFileVerify(file);
-              }}
-            />
-            <Upload className="h-8 w-8 text-emerald-600" />
-            <span className="mt-2 text-sm font-bold text-navy-900">
-              {computing ? t.computing : t.verifyDropTitle}
-            </span>
-            <span className="mt-1 text-xs text-slate-500">{t.verifyDropSubtitle}</span>
-          </label>
-
-          <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>{t.verifyOr}</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
-              placeholder={t.verifyHashPlaceholder}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-navy-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-            <button
-              onClick={() => verifyHash(hashInput)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800"
-            >
-              <Search className="h-4 w-4" />
-              <span>{t.verifyButton}</span>
-            </button>
-          </div>
-
-          {checkedHash && matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-5 text-emerald-950">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="h-7 w-7 shrink-0 text-emerald-600" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-extrabold text-emerald-900">
-                    {t.verifyMatched}
-                  </h3>
-                  <p className="mt-1 text-xs text-emerald-800 sm:text-sm">
-                    {t.verifyHashKnown}
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-white/80 p-3 text-xs sm:grid-cols-3">
-                    <div>
-                      <span className="text-slate-500">{t.verifyCertId}:</span>
-                      <p className="font-mono font-bold text-navy-900">
-                        {matchedRecord.certificate_id}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyOriginalName}:</span>
-                      <p className="truncate font-semibold text-navy-900">
-                        {matchedRecord.file_name}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyRecordedOn}:</span>
-                      <p className="font-semibold text-navy-900">
-                        {formatUtc(matchedRecord.registered_at, lang)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {checkedHash && !matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-rose-500 bg-rose-50 p-5 text-rose-950">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="h-7 w-7 shrink-0 text-rose-600" />
-                <div>
-                  <h3 className="text-base font-extrabold text-rose-900">
-                    {notMatchedTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-rose-800 sm:text-sm">
-                    {t.verifyHashUnknown}
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-rose-700">
-                    {t.verifyNoMatchHint}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-import { useState } from 'react';
-import { ShieldCheck, ShieldAlert, Upload, Search, FileCheck2 } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n';
-import { computeSha256, formatUtc, isValidSha256 } from '@/lib/hash';
-
-interface CertRecord {
-  certificate_id: string;
-  file_name: string;
-  file_size: number;
-  hash_sha256: string;
-  registered_at: string;
-}
-
-interface VerificationProps {
-  records: CertRecord[];
-}
-
-export default function Verification({ records }: VerificationProps) {
-  const { t, lang } = useLanguage();
-  const [hashInput, setHashInput] = useState('');
-  const [checkedHash, setCheckedHash] = useState<string | null>(null);
-  const [matchedRecord, setMatchedRecord] = useState<CertRecord | null>(null);
-  const [computing, setComputing] = useState(false);
-
-  const verifyHash = (rawHash: string) => {
-    const clean = rawHash.trim().toLowerCase();
-    if (!isValidSha256(clean)) {
-      setCheckedHash(clean || 'invalid');
-      setMatchedRecord(null);
-      return;
-    }
-    const found = records.find((r) => r.hash_sha256.toLowerCase() === clean) || null;
-    setCheckedHash(clean);
-    setMatchedRecord(found);
-  };
-
-  const handleFileVerify = async (file: File) => {
-    setComputing(true);
-    try {
-      const res = await computeSha256(file);
-      setHashInput(res.hash);
-      verifyHash(res.hash);
-    } finally {
-      setComputing(false);
-    }
-  };
-
-  const notMatchedTitle =
-    lang === 'ro' ? 'DOCUMENT NEDOVEDIT SAU MODIFICAT' : t.verifyNotMatched;
-
-  return (
-    <section id="verify" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-            <FileCheck2 className="h-3.5 w-3.5" />
-            {lang === 'ro' ? 'Verificare publică' : 'Public Verification'}
-          </span>
-          <h2 className="mt-3 font-serif text-3xl font-bold text-navy-900 sm:text-4xl">
-            {t.verifyTitle}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
-            {t.verifySubtitle}
-          </p>
-        </div>
-
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm sm:p-8">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-colors hover:border-emerald-500 hover:bg-emerald-50/30">
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.item(0);
-                if (file) handleFileVerify(file);
-              }}
-            />
-            <Upload className="h-8 w-8 text-emerald-600" />
-            <span className="mt-2 text-sm font-bold text-navy-900">
-              {computing ? t.computing : t.verifyDropTitle}
-            </span>
-            <span className="mt-1 text-xs text-slate-500">{t.verifyDropSubtitle}</span>
-          </label>
-
-          <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>{t.verifyOr}</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
-              placeholder={t.verifyHashPlaceholder}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-navy-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-            <button
-              onClick={() => verifyHash(hashInput)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800"
-            >
-              <Search className="h-4 w-4" />
-              <span>{t.verifyButton}</span>
-            </button>
-          </div>
-
-          {checkedHash && matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-5 text-emerald-950">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="h-7 w-7 shrink-0 text-emerald-600" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-extrabold text-emerald-900">
-                    {t.verifyMatched}
-                  </h3>
-                  <p className="mt-1 text-xs text-emerald-800 sm:text-sm">
-                    {t.verifyHashKnown}
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-white/80 p-3 text-xs sm:grid-cols-3">
-                    <div>
-                      <span className="text-slate-500">{t.verifyCertId}:</span>
-                      <p className="font-mono font-bold text-navy-900">
-                        {matchedRecord.certificate_id}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyOriginalName}:</span>
-                      <p className="truncate font-semibold text-navy-900">
-                        {matchedRecord.file_name}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyRecordedOn}:</span>
-                      <p className="font-semibold text-navy-900">
-                        {formatUtc(matchedRecord.registered_at, lang)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {checkedHash && !matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-rose-500 bg-rose-50 p-5 text-rose-950">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="h-7 w-7 shrink-0 text-rose-600" />
-                <div>
-                  <h3 className="text-base font-extrabold text-rose-900">
-                    {notMatchedTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-rose-800 sm:text-sm">
-                    {t.verifyHashUnknown}
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-rose-700">
-                    {t.verifyNoMatchHint}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
-import { useState } from 'react';
-import { ShieldCheck, ShieldAlert, Upload, Search, FileCheck2 } from 'lucide-react';
-import { useLanguage } from '@/lib/i18n';
-import { computeSha256, formatUtc, isValidSha256 } from '@/lib/hash';
-
-interface CertRecord {
-  certificate_id: string;
-  file_name: string;
-  file_size: number;
-  hash_sha256: string;
-  registered_at: string;
-}
-
-interface VerificationProps {
-  records: CertRecord[];
-}
-
-export default function Verification({ records }: VerificationProps) {
-  const { t, lang } = useLanguage();
-  const [hashInput, setHashInput] = useState('');
-  const [checkedHash, setCheckedHash] = useState<string | null>(null);
-  const [matchedRecord, setMatchedRecord] = useState<CertRecord | null>(null);
-  const [computing, setComputing] = useState(false);
-
-  const verifyHash = (rawHash: string) => {
-    const clean = rawHash.trim().toLowerCase();
-    if (!isValidSha256(clean)) {
-      setCheckedHash(clean || 'invalid');
-      setMatchedRecord(null);
-      return;
-    }
-    const found = records.find((r) => r.hash_sha256.toLowerCase() === clean) || null;
-    setCheckedHash(clean);
-    setMatchedRecord(found);
-  };
-
-  const handleFileVerify = async (file: File) => {
-    setComputing(true);
-    try {
-      const res = await computeSha256(file);
-      setHashInput(res.hash);
-      verifyHash(res.hash);
-    } finally {
-      setComputing(false);
-    }
-  };
-
-  const notMatchedTitle =
-    lang === 'ro' ? 'DOCUMENT NEDOVEDIT SAU MODIFICAT' : t.verifyNotMatched;
-
-  return (
-    <section id="verify" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-4xl px-4 sm:px-6">
-        <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-bold uppercase tracking-wider text-emerald-700">
-            <FileCheck2 className="h-3.5 w-3.5" />
-            {lang === 'ro' ? 'Verificare publică' : 'Public Verification'}
-          </span>
-          <h2 className="mt-3 font-serif text-3xl font-bold text-navy-900 sm:text-4xl">
-            {t.verifyTitle}
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-600 sm:text-base">
-            {t.verifySubtitle}
-          </p>
-        </div>
-
-        <div className="mt-10 rounded-2xl border border-slate-200 bg-slate-50/70 p-6 shadow-sm sm:p-8">
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white p-6 text-center transition-colors hover:border-emerald-500 hover:bg-emerald-50/30">
-            <input
-              type="file"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.item(0);
-                if (file) handleFileVerify(file);
-              }}
-            />
-            <Upload className="h-8 w-8 text-emerald-600" />
-            <span className="mt-2 text-sm font-bold text-navy-900">
-              {computing ? t.computing : t.verifyDropTitle}
-            </span>
-            <span className="mt-1 text-xs text-slate-500">{t.verifyDropSubtitle}</span>
-          </label>
-
-          <div className="my-5 flex items-center gap-3 text-xs font-semibold uppercase text-slate-400">
-            <div className="h-px flex-1 bg-slate-200" />
-            <span>{t.verifyOr}</span>
-            <div className="h-px flex-1 bg-slate-200" />
-          </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              type="text"
-              value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
-              placeholder={t.verifyHashPlaceholder}
-              className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 font-mono text-xs text-navy-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-            />
-            <button
-              onClick={() => verifyHash(hashInput)}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-navy-900 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-slate-800"
-            >
-              <Search className="h-4 w-4" />
-              <span>{t.verifyButton}</span>
-            </button>
-          </div>
-
-          {checkedHash && matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-5 text-emerald-950">
-              <div className="flex items-start gap-3">
-                <ShieldCheck className="h-7 w-7 shrink-0 text-emerald-600" />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-base font-extrabold text-emerald-900">
-                    {t.verifyMatched}
-                  </h3>
-                  <p className="mt-1 text-xs text-emerald-800 sm:text-sm">
-                    {t.verifyHashKnown}
-                  </p>
-                  <div className="mt-3 grid grid-cols-1 gap-2 rounded-lg bg-white/80 p-3 text-xs sm:grid-cols-3">
-                    <div>
-                      <span className="text-slate-500">{t.verifyCertId}:</span>
-                      <p className="font-mono font-bold text-navy-900">
-                        {matchedRecord.certificate_id}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyOriginalName}:</span>
-                      <p className="truncate font-semibold text-navy-900">
-                        {matchedRecord.file_name}
-                      </p>
-                    </div>
-                    <div>
-                      <span className="text-slate-500">{t.verifyRecordedOn}:</span>
-                      <p className="font-semibold text-navy-900">
-                        {formatUtc(matchedRecord.registered_at, lang)}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {checkedHash && !matchedRecord && (
-            <div className="mt-6 rounded-xl border-2 border-rose-500 bg-rose-50 p-5 text-rose-950">
-              <div className="flex items-start gap-3">
-                <ShieldAlert className="h-7 w-7 shrink-0 text-rose-600" />
-                <div>
-                  <h3 className="text-base font-extrabold text-rose-900">
-                    {notMatchedTitle}
-                  </h3>
-                  <p className="mt-1 text-xs text-rose-800 sm:text-sm">
-                    {t.verifyHashUnknown}
-                  </p>
-                  <p className="mt-2 text-xs font-medium text-rose-700">
-                    {t.verifyNoMatchHint}
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
-    </section>
-  );
-}
+};
