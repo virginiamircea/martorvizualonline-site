@@ -156,7 +156,7 @@ const ro: Translations = {
   pricingSubtitle:
     'Fără costuri ascunse. Plătești per document sau te abonezi — fiecare certificare adună Puncte NH.',
   planFreeName: 'Gratuit (Test)',
-  planFreePrice: '0 EUR',
+  planFreePrice: '0 LEI',
   planFreeUnit: '',
   planFreeFeatures: [
     '1 certificare gratuită',
@@ -165,7 +165,7 @@ const ro: Translations = {
     'Verificare publică inclusă',
   ],
   planPayName: 'Pay-As-You-Go',
-  planPayPrice: '3 EUR',
+  planPayPrice: '15 LEI',
   planPayUnit: '/ document',
   planPayFeatures: [
     'Certificat PDF instant',
@@ -174,7 +174,7 @@ const ro: Translations = {
     'Fără abonament, plătești la cerere',
   ],
   planProName: 'Pro Abonament',
-  planProPrice: '12 EUR',
+  planProPrice: '60 LEI',
   planProUnit: '/ lună',
   planProFeatures: [
     '20 certificări incluse / lună',
