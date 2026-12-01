@@ -20,29 +20,29 @@ export function usePlans(): PlanInfo[] {
     {
       id: 'free',
       name: t.planFreeName,
-      price: '0 EUR',
+      price: isRo ? '0 LEI' : '0 EUR',
       unit: isRo ? '/ lansare' : '/ launch',
       features: t.planFreeFeatures,
       points: 100,
-      amountLabel: '0.00 EUR',
+      amountLabel: isRo ? '0.00 LEI' : '0.00 EUR',
     },
     {
       id: 'payg',
       name: t.planPayName,
-      price: '0 EUR',
+      price: isRo ? '0 LEI' : '0 EUR',
       unit: isRo ? '(gratuit în Beta)' : '(free in Beta)',
       features: t.planPayFeatures,
       points: 100,
-      amountLabel: '0.00 EUR',
+      amountLabel: isRo ? '0.00 LEI' : '0.00 EUR',
     },
     {
       id: 'pro',
       name: t.planProName,
-      price: '0 EUR',
+      price: isRo ? '0 LEI' : '0 EUR',
       unit: isRo ? '(acces gratuit lansare)' : '(free launch access)',
       features: t.planProFeatures,
       points: 300,
-      amountLabel: '0.00 EUR',
+      amountLabel: isRo ? '0.00 LEI' : '0.00 EUR',
       popular: true,
     },
   ];
@@ -133,7 +133,9 @@ export function CheckoutModal({ plan, onClose, onPaid }: CheckoutModalProps) {
               </div>
               <div className="mt-2 flex justify-between border-t border-slate-200 pt-2">
                 <span className="font-semibold text-navy-900">{t.checkoutTotal}</span>
-                <span className="font-bold text-emerald-700">0.00 EUR</span>
+                <span className="font-bold text-emerald-700">
+                  {isRo ? '0.00 LEI' : '0.00 EUR'}
+                </span>
               </div>
             </div>
 
@@ -150,7 +152,7 @@ export function CheckoutModal({ plan, onClose, onPaid }: CheckoutModalProps) {
               ) : (
                 <>
                   <Gift className="h-4 w-4" />{' '}
-                  {isRo ? 'Activează Gratuit (0.00 EUR)' : 'Activate Free (0.00 EUR)'}
+                  {isRo ? 'Activează Gratuit (0.00 LEI)' : 'Activate Free (0.00 EUR)'}
                 </>
               )}
             </button>
@@ -218,10 +220,10 @@ export default function Pricing({ onPaid }: PricingProps) {
                 {plan.name}
               </h3>
 
-              <div className="mt-4 flex items-baseline gap-1">
+              <div className="mt-4 flex items-baseline gap-1.5">
                 <span
                   className={`font-serif text-4xl font-bold ${
-                    plan.popular ? 'text-white' : 'text-navy-900'
+                    plan.popular ? 'text-gold-400' : 'text-navy-900'
                   }`}
                 >
                   {plan.price}
@@ -236,19 +238,15 @@ export default function Pricing({ onPaid }: PricingProps) {
               </div>
 
               <ul className="mt-6 flex-1 space-y-3 text-sm">
-                {plan.features.map((feature, idx) => (
+                {plan.features.map((feat, idx) => (
                   <li key={idx} className="flex items-start gap-2.5">
                     <Check
                       className={`mt-0.5 h-4 w-4 shrink-0 ${
                         plan.popular ? 'text-gold-400' : 'text-emerald-600'
                       }`}
                     />
-                    <span
-                      className={
-                        plan.popular ? 'text-slate-200' : 'text-slate-600'
-                      }
-                    >
-                      {feature}
+                    <span className={plan.popular ? 'text-slate-200' : 'text-slate-600'}>
+                      {feat}
                     </span>
                   </li>
                 ))}
@@ -256,9 +254,6 @@ export default function Pricing({ onPaid }: PricingProps) {
 
               <button
                 onClick={() => setCheckoutPlan(plan)}
-                className={`mt-8 w-full rounded-lg px-4 py-3 text-sm font-bold transition-colors ${
+                className={`mt-8 w-full rounded-xl px-5 py-3 text-sm font-bold transition-all ${
                   plan.popular
                     ? 'bg-gold-500 text-navy-900 hover:bg-gold-400'
-                    : 'bg-navy-900 text-white hover:bg-navy-700'
-                }`}
-              >
