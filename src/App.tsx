@@ -134,7 +134,7 @@ function UseCasesAndFaq() {
 }
 
 function NotarHashApp() {
-  const { records, addRecord } = useCertificates();
+  const { records = [], points = 100 } = useCertificates();
   const [legalModal, setLegalModal] = useState<ModalKind>(null);
 
   return (
@@ -145,7 +145,7 @@ function NotarHashApp() {
         <UseCasesAndFaq />
         <Verification records={records} />
         <Pricing />
-        <Dashboard records={records} onAddRecord={addRecord} />
+        <Dashboard points={points} records={records} />
       </main>
       <Footer onOpenLegal={setLegalModal} />
       <LegalModal kind={legalModal} onClose={() => setLegalModal(null)} />
