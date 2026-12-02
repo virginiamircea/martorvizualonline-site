@@ -204,7 +204,7 @@ export default function Hero() {
   };
 
 
-  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -427,3 +427,4 @@ export default function Hero() {
                 <div className="grid gap-3 rounded-xl bg-slate-900/90 p-4 text-xs text-slate-300 sm:grid-cols-2">
                   <div className="flex items-center gap-2">
                     <Clock className="h-4 w-4 text-emerald-400" />
+ 
