@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
-import Verification from '@/components/Verification';
+import { Verification } from '@/components/Verification';
 import Pricing from '@/components/Pricing';
 import Dashboard from '@/components/Dashboard';
 import Footer from '@/components/Footer';
