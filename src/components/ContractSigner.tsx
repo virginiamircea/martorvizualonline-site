@@ -11,6 +11,7 @@ import {
   KeyRound,
   Mail,
   Loader2,
+  FileText,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import {
@@ -27,6 +28,7 @@ interface ContractSession {
   fileName: string;
   fileSize: number;
   fileHash: string;
+  fileDataUrl?: string;
   senderName: string;
   senderEmail: string;
   senderSignedAt: string;
@@ -44,6 +46,7 @@ export default function ContractSigner() {
 
   const [step, setStep] = useState<'loading' | 'create' | 'sent' | 'partner_sign' | 'completed'>('create');
   const [fileResult, setFileResult] = useState<HashResult | null>(null);
+  const [fileDataUrl, setFileDataUrl] = useState<string | null>(null);
   const [contractTitle, setContractTitle] = useState('');
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
@@ -156,11 +159,22 @@ export default function ContractSigner() {
   const handleContractFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      alert(isRo ? 'Fișierul depășește limita de 10 MB.' : 'File exceeds 10 MB limit.');
+      return;
+    }
     const res = await computeSha256(file);
     setFileResult(res);
     if (!contractTitle) {
       setContractTitle(file.name.replace(/\.[^/.]+$/, ''));
     }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setFileDataUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
   };
 
   const handleCreateAndSend = async (e: React.FormEvent) => {
@@ -183,6 +197,7 @@ export default function ContractSigner() {
         fileName: fileResult.fileName,
         fileSize: fileResult.fileSize,
         fileHash: fileResult.hash,
+        fileDataUrl: fileDataUrl || undefined,
         senderName,
         senderEmail,
         senderSignedAt: new Date().toISOString(),
@@ -392,7 +407,7 @@ export default function ContractSigner() {
           <strong>{session.title}</strong>
         </div>
 
-        <div className="rounded-xl bg-slate-900 p-4 text-xs text-slate-300 space-y-1">
+        <div className="rounded-xl bg-slate-900 p-4 text-xs text-slate-300 space-y-3">
           <div>
             <strong>{isRo ? 'Fișier:' : 'File:'}</strong> {session.fileName} (
             {formatFileSize(session.fileSize, lang)})
@@ -400,6 +415,18 @@ export default function ContractSigner() {
           <div className="break-all font-mono text-[11px] text-emerald-400">
             SHA-256: {session.fileHash}
           </div>
+          {session.fileDataUrl && (
+            <a
+              href={session.fileDataUrl}
+              download={session.fileName}
+              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+            >
+              <FileText className="h-4 w-4" />
+              {isRo
+                ? `Descarcă / Citește Documentul (${session.fileName})`
+                : `Download / Read Document (${session.fileName})`}
+            </a>
+          )}
         </div>
 
         <div>
@@ -482,201 +509,4 @@ export default function ContractSigner() {
           </div>
         </div>
 
-        {finalAuditUrl && (
-          <>
-            <div className="overflow-hidden rounded-xl border border-slate-600 bg-white">
-              <img src={finalAuditUrl} alt="Certificat Audit" className="mx-auto max-h-[480px] w-auto" />
-            </div>
-            <a
-              href={finalAuditUrl}
-              download={`CERTIFICAT_AUDIT_${session.contractId}.png`}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-4 text-base font-bold text-slate-950 hover:bg-emerald-400"
-            >
-              <Download className="h-5 w-5" />
-              {isRo ? 'DESCARCĂ CERTIFICATUL DE AUDIT SEMNAT' : 'DOWNLOAD SIGNED AUDIT CERTIFICATE'}
-            </a>
-          </>
-        )}
-      </div>
-    );
-  }
-
-  if (step === 'sent' && session) {
-    return (
-      <div className="mt-6 space-y-5">
-        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-300">
-          <strong>
-            {emailAutoSent
-              ? isRo
-                ? 'Contract salvat și trimis automat pe email!'
-                : 'Contract saved and emailed automatically!'
-              : isRo
-              ? 'Contract salvat în cloud și pregătit de trimitere!'
-              : 'Contract saved in cloud and ready to send!'}
-          </strong>{' '}
-          {isRo
-            ? `Trimite link-ul și codul OTP către ${session.partnerName} (${session.partnerEmail}):`
-            : `Send the link and OTP code to ${session.partnerName} (${session.partnerEmail}):`}
-        </div>
-
-        <div className="space-y-2 rounded-xl border border-slate-700 bg-slate-900 p-4 text-xs">
-          <div className="text-slate-400">{isRo ? 'Link semnare partener:' : 'Partner signing link:'}</div>
-          <div className="break-all font-mono text-amber-400">{shareUrl}</div>
-          <div className="pt-2 text-slate-400">{isRo ? 'Cod securitate OTP:' : 'OTP Security Code:'}</div>
-          <div className="font-mono text-xl font-bold tracking-widest text-emerald-400">{session.otpCode}</div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
-          <button
-            type="button"
-            onClick={copyShareDetails}
-            className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3.5 text-sm font-bold text-slate-950 hover:bg-amber-400"
-          >
-            {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copiedLink
-              ? isRo
-                ? 'Copiat!'
-                : 'Copied!'
-              : isRo
-              ? 'Copiază Link + Cod OTP'
-              : 'Copy Link + OTP Code'}
-          </button>
-
-          <a
-            href={`mailto:${session.partnerEmail}?subject=${encodeURIComponent(
-              isRo ? `Invitație semnare contract: ${session.title}` : `Contract signature request: ${session.title}`
-            )}&body=${encodeURIComponent(
-              isRo
-                ? `Bună ${session.partnerName},\n\nTe rog să semnezi electronic documentul "${session.title}" accesând link-ul de mai jos:\n${shareUrl}\n\nCod unic de securitate (OTP): ${session.otpCode}\n\nSemnătură conformă eIDAS prin NotarHash.com`
-                : `Hi ${session.partnerName},\n\nPlease sign "${session.title}" using the link below:\n${shareUrl}\n\nOTP Code: ${session.otpCode}`
-            )}`}
-            className="flex items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-4 py-3.5 text-sm font-bold text-white hover:bg-slate-700"
-          >
-            <Mail className="h-4 w-4 text-amber-400" />
-            {isRo ? 'Trimite din Emailul Tău' : 'Send from Your Email'}
-          </a>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <form onSubmit={handleCreateAndSend} className="mt-6 space-y-5">
-      <div>
-        <label className="block text-xs font-semibold text-slate-300">
-          {isRo ? '1. Încarcă contractul (PDF, DOCX, JPG)' : '1. Upload contract (PDF, DOCX, JPG)'}
-        </label>
-        <label className="mt-2 flex cursor-pointer items-center justify-center gap-3 rounded-xl border-2 border-dashed border-amber-500/60 bg-amber-500/10 p-5 text-sm font-semibold text-white hover:bg-amber-500/20">
-          <Upload className="h-5 w-5 text-amber-400" />
-          <span>
-            {fileResult
-              ? `${fileResult.fileName} (${formatFileSize(fileResult.fileSize, lang)})`
-              : isRo
-              ? 'Alege fișierul contractului'
-              : 'Choose contract file'}
-          </span>
-          <input type="file" accept=".pdf,.doc,.docx,image/*" onChange={handleContractFile} required className="hidden" />
-        </label>
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <div>
-          <label className="block text-xs font-semibold text-slate-300">
-            {isRo ? 'Numele tău / Firma (Expeditor)' : 'Your Name / Company (Sender)'}
-          </label>
-          <input
-            type="text"
-            required
-            value={senderName}
-            onChange={(e) => setSenderName(e.target.value)}
-            placeholder={isRo ? 'Ex: SC Exemplu SRL' : 'Ex: Acme Corp'}
-            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-300">
-            {isRo ? 'Emailul tău' : 'Your Email'}
-          </label>
-          <input
-            type="email"
-            required
-            value={senderEmail}
-            onChange={(e) => setSenderEmail(e.target.value)}
-            placeholder="office@firma.ro"
-            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-300">
-            {isRo ? 'Nume Partener (Semnatar 2)' : 'Partner Name (Signer 2)'}
-          </label>
-          <input
-            type="text"
-            required
-            value={partnerName}
-            onChange={(e) => setPartnerName(e.target.value)}
-            placeholder={isRo ? 'Ex: Ion Popescu' : 'Ex: John Doe'}
-            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
-          />
-        </div>
-        <div>
-          <label className="block text-xs font-semibold text-slate-300">
-            {isRo ? 'Email Partener' : 'Partner Email'}
-          </label>
-          <input
-            type="email"
-            required
-            value={partnerEmail}
-            onChange={(e) => setPartnerEmail(e.target.value)}
-            placeholder="partener@client.ro"
-            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
-          />
-        </div>
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between">
-          <label className="text-xs font-semibold text-slate-300">
-            {isRo ? '2. Semnătura ta (desenează cu mouse-ul sau degetul):' : '2. Your signature (draw with mouse or finger):'}
-          </label>
-          <button
-            type="button"
-            onClick={initCanvas}
-            className="inline-flex items-center gap-1 text-xs text-amber-400 hover:underline"
-          >
-            <Eraser className="h-3.5 w-3.5" />
-            {isRo ? 'Șterge' : 'Clear'}
-          </button>
-        </div>
-        <canvas
-          ref={canvasRef}
-          width={560}
-          height={160}
-          onMouseDown={startDraw}
-          onMouseMove={draw}
-          onMouseUp={endDraw}
-          onMouseLeave={endDraw}
-          onTouchStart={startDraw}
-          onTouchMove={draw}
-          onTouchEnd={endDraw}
-          className="mt-2 w-full cursor-crosshair touch-none rounded-xl border-2 border-amber-500/60 bg-white"
-        />
-      </div>
-
-      <button
-        type="submit"
-        disabled={isSubmitting}
-        className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-4 text-base font-bold text-slate-950 shadow-lg hover:bg-amber-400"
-      >
-        <Send className="h-5 w-5" />
-        {isSubmitting
-          ? isRo
-            ? 'Se salvează și se pregătește invitația...'
-            : 'Saving and preparing invitation...'
-          : isRo
-          ? 'SEMNEAZĂ ȘI GENEREAZĂ INVITAȚIA PE EMAIL'
-          : 'SIGN & GENERATE EMAIL INVITATION'}
-      </button>
-    </form>
-  );
-}
+        {session.fileDataUrl && (
