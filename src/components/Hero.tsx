@@ -204,7 +204,7 @@ export default function Hero() {
   };
 
 
-   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -219,6 +219,7 @@ export default function Hero() {
 
       const certId = generateCertificateId();
       const isImage = file.type.startsWith('image/');
+      const roTimeText = formatRomaniaTime(origResult.timestampUtc);
 
       let loadedImg: HTMLImageElement | null = null;
       if (isImage) {
@@ -238,7 +239,8 @@ export default function Hero() {
         loadedImg,
         certId,
         origResult,
-        gpsText
+        gpsText,
+        roTimeText
       );
       const finalStampedHash = await computeBlobSha256(blob);
 
@@ -260,6 +262,7 @@ export default function Hero() {
         stampedImageUrl: dataUrl,
         finalStampedHash,
         gpsText,
+        roTimeText,
         isImage,
       });
     } finally {
@@ -380,51 +383,51 @@ export default function Hero() {
                 : 'Supports photos (JPG, PNG) and documents (PDF). Your file never leaves your device.'}
             </p>
 
+            {/* Stare GPS Live */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-3 text-xs">
+              <div className="flex items-center gap-2">
+                <MapPin
+                  className={`h-4 w-4 ${
+                    gpsStatus === 'ok'
+                      ? 'text-emerald-400'
+                      : gpsStatus === 'searching'
+                      ? 'text-amber-400'
+                      : 'text-rose-400'
+                  }`}
+                />
+                <span className="text-slate-200">
+                  {gpsStatus === 'ok' && cachedGps
+                    ? `${isRo ? 'GPS Activ:' : 'GPS Active:'} ${cachedGps}`
+                    : gpsStatus === 'searching'
+                    ? isRo
+                      ? 'Se așteaptă permisiunea GPS pe ecran...'
+                      : 'Waiting for GPS permission on screen...'
+                    : isRo
+                    ? 'GPS neautorizat (permite Locația din browser)'
+                    : 'GPS unauthorized (allow Location in browser)'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => requestGpsNow()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 px-3 py-1.5 font-semibold text-emerald-400 hover:bg-slate-700"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {isRo ? 'Actualizează GPS' : 'Refresh GPS'}
+              </button>
+            </div>
+
             {!certData && (
               <div className="mt-6">
-                <button
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isProcessing}
-                  className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-500 bg-emerald-500/10 px-6 py-12 text-center transition hover:bg-emerald-500/20"
-                >
-                  <Camera className="h-12 w-12 text-emerald-400" />
-                  <span className="mt-4 text-lg font-bold text-white">
-                    {isProcessing
-                      ? isRo
-                        ? 'Se aplică ștampila digitală și GPS-ul...'
-                        : 'Applying digital stamp and GPS...'
-                      : isRo
-                      ? 'Apasă aici pentru a face o poză sau a alege un fișier'
-                      : 'Tap here to take a photo or choose a file'}
-                  </span>
-                  <span className="mt-1 text-xs text-slate-300">
-                    {isRo ? 'Fotografii JPG, PNG sau Documente PDF' : 'JPG, PNG Photos or PDF Documents'}
-                  </span>
-                </button>
-              </div>
-            )}
-
-            {certData && (
-              <div className="mt-6 space-y-6">
-                <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-emerald-300">
-                  <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
-                  <div className="text-sm">
-                    <strong>{isRo ? 'Document certificat cu succes!' : 'Successfully certified!'}</strong>{' '}
-                    {isRo
-                      ? 'Mai jos vezi dovada cu ștampila NotarHash aplicată.'
-                      : 'Below is your proof with the NotarHash stamp applied.'}
-                  </div>
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-slate-600 bg-slate-950">
-                  <img
-                    src={certData.stampedImageUrl}
-                    alt="Certificat NotarHash"
-                    className="mx-auto max-h-[520px] w-auto object-contain"
-                  />
-                </div>
-
-                <div className="grid gap-3 rounded-xl bg-slate-900/90 p-4 text-xs text-slate-300 sm:grid-cols-2">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-emerald-400" />
+                {gpsStatus === 'searching' ? (
+                  <div className="flex flex-col items-center justify-center rounded-2xl border-2 border-amber-500/60 bg-amber-500/10 px-6 py-10 text-center">
+                    <MapPin className="h-10 w-10 animate-bounce text-amber-400" />
+                    <p className="mt-3 text-base font-bold text-white">
+                      {isRo
+                        ? 'Pasul 1: Confirmă Locația GPS pe ecran'
+                        : 'Step 1: Confirm GPS Location on screen'}
+                    </p>
+                    <p className="mt-1 text-xs text-slate-300">
+                      {isRo
+                        ? 'Apasă „Permite” în fereastra apărută sus, apoi se va deschide butonul pentru poză.'
  
