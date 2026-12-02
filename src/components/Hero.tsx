@@ -194,7 +194,6 @@ export default function Hero() {
       );
     });
   };
-
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -294,7 +293,6 @@ export default function Hero() {
           </p>
         </div>
 
-        {/* CELE 2 BUTOANE PRINCIPALE */}
         {mode === 'select' && (
           <div className="mx-auto mt-10 grid max-w-4xl gap-6 sm:grid-cols-2">
             <button
@@ -310,3 +308,109 @@ export default function Hero() {
               <p className="mt-2 text-sm leading-relaxed text-slate-300">
                 {isRo
                   ? 'Pentru accidente în trafic, dovezi medicale, acte sau creații. Încarci poza (JPG/PNG) sau PDF-ul și îl descarci imediat cu ștampila digitală, data, ora și GPS-ul aplicate pe el.'
+                  : 'For traffic accidents, medical proof, deeds, or creative works. Upload a photo (JPG/PNG) or PDF and download it immediately with the digital stamp, date, time, and GPS applied.'}
+              </p>
+              <span className="mt-5 inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-bold text-slate-950 group-hover:bg-emerald-400">
+                {isRo ? 'Începe Certificarea →' : 'Start Certification →'}
+              </span>
+            </button>
+
+            <button
+              onClick={() => setMode('contract')}
+              className="group flex flex-col items-start rounded-2xl border border-slate-700 bg-slate-800/60 p-7 text-left shadow-xl transition hover:border-amber-500/70 hover:bg-slate-800"
+            >
+              <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-amber-500/20 text-amber-400">
+                <FileSignature className="h-7 w-7" />
+              </div>
+              <h2 className="mt-5 text-xl font-bold text-white">
+                {isRo ? '2. Semnează un Contract pe Email' : '2. Sign a Contract via Email'}
+              </h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Trimite un contract comercial, NDA sau proces-verbal către un partener. Partenerul primește link pe email, confirmă codul și semnează la distanță.'
+                  : 'Send a commercial contract, NDA, or handover report to a partner. They receive an email link, verify the code, and sign remotely.'}
+              </p>
+              <span className="mt-5 inline-flex items-center gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-sm font-bold text-amber-400 group-hover:bg-amber-500/20">
+                {isRo ? 'Deschide Modulul Contracte →' : 'Open Contracts Module →'}
+              </span>
+            </button>
+          </div>
+        )}
+
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*,.pdf"
+          onChange={handleFileSelected}
+          className="hidden"
+        />
+
+        {mode === 'witness' && (
+          <div className="mx-auto mt-10 max-w-3xl rounded-2xl border border-slate-700 bg-slate-800/90 p-6 sm:p-8">
+            <button
+              onClick={() => {
+                setMode('select');
+                setCertData(null);
+              }}
+              className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-white"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              {isRo ? 'Înapoi la alegere' : 'Back to options'}
+            </button>
+
+            <h2 className="mt-4 text-2xl font-bold text-white">
+              {isRo ? 'Certificare Instantă cu Ștampilă Digitală' : 'Instant Certification with Digital Stamp'}
+            </h2>
+            <p className="mt-1 text-sm text-slate-300">
+              {isRo
+                ? 'Suportă fotografii (JPG, PNG) și documente (PDF). Fișierul rămâne pe dispozitivul tău.'
+                : 'Supports photos (JPG, PNG) and documents (PDF). Your file never leaves your device.'}
+            </p>
+
+            {!certData && (
+              <div className="mt-6">
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isProcessing}
+                  className="flex w-full flex-col items-center justify-center rounded-2xl border-2 border-dashed border-emerald-500 bg-emerald-500/10 px-6 py-12 text-center transition hover:bg-emerald-500/20"
+                >
+                  <Camera className="h-12 w-12 text-emerald-400" />
+                  <span className="mt-4 text-lg font-bold text-white">
+                    {isProcessing
+                      ? isRo
+                        ? 'Se aplică ștampila digitală și GPS-ul...'
+                        : 'Applying digital stamp and GPS...'
+                      : isRo
+                      ? 'Apasă aici pentru a face o poză sau a alege un fișier'
+                      : 'Tap here to take a photo or choose a file'}
+                  </span>
+                  <span className="mt-1 text-xs text-slate-300">
+                    {isRo ? 'Fotografii JPG, PNG sau Documente PDF' : 'JPG, PNG Photos or PDF Documents'}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {certData && (
+              <div className="mt-6 space-y-6">
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-emerald-300">
+                  <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
+                  <div className="text-sm">
+                    <strong>{isRo ? 'Document certificat cu succes!' : 'Successfully certified!'}</strong>{' '}
+                    {isRo
+                      ? 'Mai jos vezi dovada cu ștampila NotarHash aplicată.'
+                      : 'Below is your proof with the NotarHash stamp applied.'}
+                  </div>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-slate-600 bg-slate-950">
+                  <img
+                    src={certData.stampedImageUrl}
+                    alt="Certificat NotarHash"
+                    className="mx-auto max-h-[520px] w-auto object-contain"
+                  />
+                </div>
+
+                <div className="grid gap-3 rounded-xl bg-slate-900/90 p-4 text-xs text-slate-300 sm:grid-cols-2">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-emerald-400" />
