@@ -399,114 +399,123 @@ export default function ContractSigner() {
   }
 
   if (step === 'partner_sign' && session) {
-    return (
-      <form onSubmit={handlePartnerComplete} className="mt-6 space-y-5">
-        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
-          <strong>{session.senderName}</strong> ({session.senderEmail}){' '}
-          {isRo ? 'ți-a trimis spre semnare documentul:' : 'sent you a document to sign:'}{' '}
-          <strong>{session.title}</strong>
-        </div>
+      return (
+    <form onSubmit={handleCreateAndSend} className="mt-6 space-y-5">
+      <div>
+        <label className="block text-xs font-semibold text-slate-300">
+          {isRo ? '1. Încarcă contractul (PDF, DOCX, JPG — max 10 MB)' : '1. Upload contract (PDF, DOCX, JPG — max 10 MB)'}
+        </label>
+        <label className="mt-2 flex cursor-pointer items-center justify-center gap-3 rounded-xl border-2 border-dashed border-amber-500/60 bg-amber-500/10 p-5 text-sm font-semibold text-white hover:bg-amber-500/20">
+          <Upload className="h-5 w-5 text-amber-400" />
+          <span>
+            {fileResult
+              ? `${fileResult.fileName} (${formatFileSize(fileResult.fileSize, lang)})`
+              : isRo
+              ? 'Alege fișierul contractului'
+              : 'Choose contract file'}
+          </span>
+          <input type="file" accept=".pdf,.doc,.docx,image/*" onChange={handleContractFile} required className="hidden" />
+        </label>
+      </div>
 
-        <div className="rounded-xl bg-slate-900 p-4 text-xs text-slate-300 space-y-3">
-          <div>
-            <strong>{isRo ? 'Fișier:' : 'File:'}</strong> {session.fileName} (
-            {formatFileSize(session.fileSize, lang)})
-          </div>
-          <div className="break-all font-mono text-[11px] text-emerald-400">
-            SHA-256: {session.fileHash}
-          </div>
-          {session.fileDataUrl && (
-            <a
-              href={session.fileDataUrl}
-              download={session.fileName}
-              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
-            >
-              <FileText className="h-4 w-4" />
-              {isRo
-                ? `Descarcă / Citește Documentul (${session.fileName})`
-                : `Download / Read Document (${session.fileName})`}
-            </a>
-          )}
-        </div>
-
+      <div className="grid gap-4 sm:grid-cols-2">
         <div>
           <label className="block text-xs font-semibold text-slate-300">
-            {isRo ? 'Introdu codul de securitate OTP (6 cifre)' : 'Enter 6-digit OTP security code'}
+            {isRo ? 'Numele tău / Firma (Expeditor)' : 'Your Name / Company (Sender)'}
           </label>
-          <div className="mt-1.5 flex items-center gap-2">
-            <KeyRound className="h-5 w-5 text-amber-400" />
-            <input
-              type="text"
-              maxLength={6}
-              required
-              value={otpInput}
-              onChange={(e) => {
-                setOtpInput(e.target.value);
-                setOtpError('');
-              }}
-              placeholder="123456"
-              className="w-40 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2.5 font-mono text-lg tracking-widest text-white"
-            />
-          </div>
-        </div>
-
-        <div>
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-slate-300">
-              {isRo ? 'Desenează semnătura ta mai jos:' : 'Draw your signature below:'}
-            </label>
-            <button
-              type="button"
-              onClick={initCanvas}
-              className="inline-flex items-center gap-1 text-xs text-amber-400 hover:underline"
-            >
-              <Eraser className="h-3.5 w-3.5" />
-              {isRo ? 'Șterge' : 'Clear'}
-            </button>
-          </div>
-          <canvas
-            ref={canvasRef}
-            width={560}
-            height={170}
-            onMouseDown={startDraw}
-            onMouseMove={draw}
-            onMouseUp={endDraw}
-            onMouseLeave={endDraw}
-            onTouchStart={startDraw}
-            onTouchMove={draw}
-            onTouchEnd={endDraw}
-            className="mt-2 w-full cursor-crosshair touch-none rounded-xl border-2 border-amber-500/60 bg-white"
+          <input
+            type="text"
+            required
+            value={senderName}
+            onChange={(e) => setSenderName(e.target.value)}
+            placeholder={isRo ? 'Ex: SC Exemplu SRL' : 'Ex: Acme Corp'}
+            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
           />
         </div>
-
-        {otpError && <p className="text-xs font-semibold text-rose-400">{otpError}</p>}
-
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-4 text-base font-bold text-slate-950 hover:bg-emerald-400"
-        >
-          <FileSignature className="h-5 w-5" />
-          {isSubmitting
-            ? isRo
-              ? 'Se înregistrează semnătura...'
-              : 'Recording signature...'
-            : isRo
-            ? 'SEMNEAZĂ ȘI FINALIZEAZĂ CONTRACTUL'
-            : 'SIGN & FINALIZE CONTRACT'}
-        </button>
-      </form>
-    );
-  }
-
-  if (step === 'completed' && session) {
-    return (
-      <div className="mt-6 space-y-5">
-        <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-emerald-300">
-          <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
-          <div className="text-sm">
-            <strong>{isRo ? 'Contract semnat de ambele părți!' : 'Contract signed by both parties!'}</strong>
-          </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-300">
+            {isRo ? 'Emailul tău' : 'Your Email'}
+          </label>
+          <input
+            type="email"
+            required
+            value={senderEmail}
+            onChange={(e) => setSenderEmail(e.target.value)}
+            placeholder="office@firma.ro"
+            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
+          />
         </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-300">
+            {isRo ? 'Nume Partener (Semnatar 2)' : 'Partner Name (Signer 2)'}
+          </label>
+          <input
+            type="text"
+            required
+            value={partnerName}
+            onChange={(e) => setPartnerName(e.target.value)}
+            placeholder={isRo ? 'Ex: Ion Popescu' : 'Ex: John Doe'}
+            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
+          />
+        </div>
+        <div>
+          <label className="block text-xs font-semibold text-slate-300">
+            {isRo ? 'Email Partener' : 'Partner Email'}
+          </label>
+          <input
+            type="email"
+            required
+            value={partnerEmail}
+            onChange={(e) => setPartnerEmail(e.target.value)}
+            placeholder="partener@client.ro"
+            className="mt-1 w-full rounded-xl border border-slate-600 bg-slate-900 px-3.5 py-2.5 text-sm text-white"
+          />
+        </div>
+      </div>
 
-        {session.fileDataUrl && (
+      <div>
+        <div className="flex items-center justify-between">
+          <label className="text-xs font-semibold text-slate-300">
+            {isRo ? '2. Semnătura ta (desenează cu mouse-ul sau degetul):' : '2. Your signature (draw with mouse or finger):'}
+          </label>
+          <button
+            type="button"
+            onClick={initCanvas}
+            className="inline-flex items-center gap-1 text-xs text-amber-400 hover:underline"
+          >
+            <Eraser className="h-3.5 w-3.5" />
+            {isRo ? 'Șterge' : 'Clear'}
+          </button>
+        </div>
+        <canvas
+          ref={canvasRef}
+          width={560}
+          height={160}
+          onMouseDown={startDraw}
+          onMouseMove={draw}
+          onMouseUp={endDraw}
+          onMouseLeave={endDraw}
+          onTouchStart={startDraw}
+          onTouchMove={draw}
+          onTouchEnd={endDraw}
+          className="mt-2 w-full cursor-crosshair touch-none rounded-xl border-2 border-amber-500/60 bg-white"
+        />
+      </div>
+
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="flex w-full items-center justify-center gap-2 rounded-xl bg-amber-500 px-6 py-4 text-base font-bold text-slate-950 shadow-lg hover:bg-amber-400"
+      >
+        <Send className="h-5 w-5" />
+        {isSubmitting
+          ? isRo
+            ? 'Se salvează și se pregătește invitația...'
+            : 'Saving and preparing invitation...'
+          : isRo
+          ? 'SEMNEAZĂ ȘI GENEREAZĂ INVITAȚIA PE EMAIL'
+          : 'SIGN & GENERATE EMAIL INVITATION'}
+      </button>
+    </form>
+  );
+}
