@@ -11,6 +11,7 @@ import {
   Copy,
   Check,
   Mail,
+  RefreshCw,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { useCertificates } from '@/lib/db';
@@ -30,6 +31,7 @@ interface CertData {
   stampedImageUrl: string;
   finalStampedHash: string;
   gpsText: string;
+  roTimeText: string;
   isImage: boolean;
 }
 
@@ -43,31 +45,71 @@ export default function Hero() {
   const [certData, setCertData] = useState<CertData | null>(null);
   const [copied, setCopied] = useState(false);
   const [cachedGps, setCachedGps] = useState<string | null>(null);
+  const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'ok' | 'denied'>('idle');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const requestGpsNow = (): Promise<string> => {
     return new Promise((resolve) => {
-      if (!('geolocation' in navigator)) {
-        resolve(isRo ? 'Nespecificată (dispozitiv fără GPS)' : 'Unspecified (no GPS)');
-        return;
+      try {
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
+          setGpsStatus('denied');
+          resolve(isRo ? 'Dispozitiv fără modul GPS' : 'Device without GPS module');
+          return;
+        }
+        setGpsStatus('searching');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos?.coords?.latitude;
+            const lng = pos?.coords?.longitude;
+            const acc = pos?.coords?.accuracy ? Math.round(pos.coords.accuracy) : null;
+            if (typeof lat === 'number' && typeof lng === 'number') {
+              const coords = acc
+                ? `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m)`
+                : `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+              setCachedGps(coords);
+              setGpsStatus('ok');
+              resolve(coords);
+            } else {
+              setGpsStatus('denied');
+              resolve(isRo ? 'Coordonate indisponibile' : 'Coordinates unavailable');
+            }
+          },
+          () => {
+            setGpsStatus('denied');
+            resolve(
+              isRo
+                ? 'Neautorizată în browser (activează Locația din bara adresei)'
+                : 'Not authorized in browser (enable Location in address bar)'
+            );
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        );
+      } catch {
+        setGpsStatus('denied');
+        resolve(isRo ? 'Locație indisponibilă' : 'Location unavailable');
       }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
-          setCachedGps(coords);
-          resolve(coords);
-        },
-        () => {
-          resolve(isRo ? 'Nespecificată (permisiune refuzată)' : 'Unspecified (permission denied)');
-        },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
-      );
     });
   };
 
   const getQuickGps = async (): Promise<string> => {
     if (cachedGps) return cachedGps;
     return requestGpsNow();
+  };
+
+  const formatRomaniaTime = (isoUtc: string): string => {
+    try {
+      return new Intl.DateTimeFormat('ro-RO', {
+        timeZone: 'Europe/Bucharest',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(new Date(isoUtc));
+    } catch {
+      return isoUtc;
+    }
   };
 
   const computeBlobSha256 = async (blob: Blob): Promise<string> => {
@@ -82,7 +124,8 @@ export default function Hero() {
     img: HTMLImageElement | null,
     certId: string,
     origResult: HashResult,
-    gpsText: string
+    gpsText: string,
+    roTimeText: string
   ): Promise<{ dataUrl: string; blob: Blob }> => {
     return new Promise((resolve) => {
       const canvas = document.createElement('canvas');
@@ -91,7 +134,7 @@ export default function Hero() {
       const targetWidth = img ? Math.max(1080, Math.min(img.naturalWidth, 2200)) : 1200;
       const scale = img ? targetWidth / img.naturalWidth : 1;
       const imgHeight = img ? Math.round(img.naturalHeight * scale) : 0;
-      const stampHeight = img ? 300 : 720;
+      const stampHeight = img ? 310 : 720;
 
       canvas.width = targetWidth;
       canvas.height = imgHeight + stampHeight;
@@ -114,7 +157,7 @@ export default function Hero() {
       ctx.strokeRect(24, startY + 24, targetWidth - 48, stampHeight - 44);
 
       const padX = 48;
-      let curY = startY + 70;
+      let curY = startY + 68;
 
       ctx.fillStyle = '#10b981';
       ctx.font = 'bold 26px sans-serif';
@@ -126,20 +169,20 @@ export default function Hero() {
         curY
       );
 
-      curY += 40;
+      curY += 38;
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 21px sans-serif';
+      ctx.font = 'bold 20px sans-serif';
       ctx.fillText(
         isRo
-          ? `Dată și Oră: ${formatUtc(origResult.timestampUtc, lang)}`
+          ? `Dată și Oră: ${roTimeText} (RO) · ${formatUtc(origResult.timestampUtc, lang)}`
           : `Date & Time: ${formatUtc(origResult.timestampUtc, lang)}`,
         padX,
         curY
       );
 
       curY += 35;
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = '19px sans-serif';
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 19px sans-serif';
       ctx.fillText(
         isRo ? `Locație GPS: ${gpsText}` : `GPS Location: ${gpsText}`,
         padX,
@@ -189,7 +232,7 @@ export default function Hero() {
           ? 'Verificabil 24/7 pe notarhash.com · Semnătură electronică simplă (eIDAS)'
           : 'Verifiable 24/7 at notarhash.com · Simple electronic signature (eIDAS)',
         padX,
-        startY + stampHeight - 32
+        startY + stampHeight - 30
       );
 
       canvas.toBlob(
