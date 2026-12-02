@@ -1513,3 +1513,234 @@ export default function ContractSigner() {
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
   };
+
+  if (step === 'loading') {
+    return (
+      <div className="mt-8 flex items-center justify-center gap-3 py-10 text-amber-400">
+        <Loader2 className="h-6 w-6 animate-spin" />
+        <span>{isRo ? 'Se încarcă contractul securizat...' : 'Loading secure contract...'}</span>
+      </div>
+    );
+  }
+
+  if (step === 'partner_sign' && session) {
+    return (
+      <form onSubmit={handlePartnerComplete} className="mt-6 space-y-5">
+        <div className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm text-amber-200">
+          <strong>{session.senderName}</strong> ({session.senderEmail}){' '}
+          {isRo ? 'ți-a trimis spre semnare documentul:' : 'sent you a document to sign:'}{' '}
+          <strong>{session.title}</strong>
+        </div>
+
+        <div className="rounded-xl bg-slate-900 p-4 text-xs text-slate-300 space-y-3">
+          <div>
+            <strong>{isRo ? 'Fișier:' : 'File:'}</strong> {session.fileName} (
+            {formatFileSize(session.fileSize, lang)})
+          </div>
+          <div className="break-all font-mono text-[11px] text-emerald-400">
+            SHA-256: {session.fileHash}
+          </div>
+          {session.fileDataUrl && (
+            <a
+              href={session.fileDataUrl}
+              download={session.fileName}
+              className="inline-flex items-center gap-2 rounded-lg bg-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+            >
+              <FileText className="h-4 w-4" />
+              {isRo
+                ? `Descarcă / Citește Documentul (${session.fileName})`
+                : `Download / Read Document (${session.fileName})`}
+            </a>
+          )}
+        </div>
+
+        <div>
+          <label className="block text-xs font-semibold text-slate-300">
+            {isRo ? 'Introdu codul de securitate OTP (6 cifre)' : 'Enter 6-digit OTP security code'}
+          </label>
+          <div className="mt-1.5 flex items-center gap-2">
+            <KeyRound className="h-5 w-5 text-amber-400" />
+            <input
+              type="text"
+              maxLength={6}
+              required
+              value={otpInput}
+              onChange={(e) => {
+                setOtpInput(e.target.value);
+                setOtpError('');
+              }}
+              placeholder="123456"
+              className="w-40 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2.5 font-mono text-lg tracking-widest text-white"
+            />
+          </div>
+        </div>
+
+        <div>
+          <div className="flex items-center justify-between">
+            <label className="text-xs font-semibold text-slate-300">
+              {isRo ? 'Desenează semnătura ta mai jos:' : 'Draw your signature below:'}
+            </label>
+            <button
+              type="button"
+              onClick={initCanvas}
+              className="inline-flex items-center gap-1 text-xs text-amber-400 hover:underline"
+            >
+              <Eraser className="h-3.5 w-3.5" />
+              {isRo ? 'Șterge' : 'Clear'}
+            </button>
+          </div>
+          <canvas
+            ref={canvasRef}
+            width={560}
+            height={170}
+            onMouseDown={startDraw}
+            onMouseMove={draw}
+            onMouseUp={endDraw}
+            onMouseLeave={endDraw}
+            onTouchStart={startDraw}
+            onTouchMove={draw}
+            onTouchEnd={endDraw}
+            className="mt-2 w-full cursor-crosshair touch-none rounded-xl border-2 border-amber-500/60 bg-white"
+          />
+        </div>
+
+        {otpError && <p className="text-xs font-semibold text-rose-400">{otpError}</p>}
+
+        <button
+          type="submit"
+          disabled={isSubmitting}
+          className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-4 text-base font-bold text-slate-950 hover:bg-emerald-400"
+        >
+          <FileSignature className="h-5 w-5" />
+          {isSubmitting
+            ? isRo
+              ? 'Se înregistrează semnătura...'
+              : 'Recording signature...'
+            : isRo
+            ? 'SEMNEAZĂ ȘI FINALIZEAZĂ CONTRACTUL'
+            : 'SIGN & FINALIZE CONTRACT'}
+        </button>
+      </form>
+    );
+  }
+
+  if (step === 'completed' && session) {
+    return (
+      <div className="mt-6 space-y-5">
+        <div className="flex items-center gap-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-emerald-300">
+          <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
+          <div className="text-sm">
+            <strong>{isRo ? 'Contract semnat de ambele părți!' : 'Contract signed by both parties!'}</strong>
+          </div>
+        </div>
+
+        {session.fileDataUrl && (
+          <a
+            href={session.fileDataUrl}
+            download={session.fileName}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-6 py-3 text-sm font-bold text-white hover:bg-slate-700"
+          >
+            <FileText className="h-4 w-4 text-amber-400" />
+            {isRo
+              ? `DESCARCĂ DOCUMENTUL ORIGINAL (${session.fileName})`
+              : `DOWNLOAD ORIGINAL DOCUMENT (${session.fileName})`}
+          </a>
+        )}
+
+        {finalAuditUrl && (
+          <>
+            <div className="overflow-hidden rounded-xl border border-slate-600 bg-white">
+              <img src={finalAuditUrl} alt="Certificat Audit" className="mx-auto max-h-[480px] w-auto" />
+            </div>
+            <a
+              href={finalAuditUrl}
+              download={`CERTIFICAT_AUDIT_${session.contractId}.png`}
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-6 py-4 text-base font-bold text-slate-950 hover:bg-emerald-400"
+            >
+              <Download className="h-5 w-5" />
+              {isRo ? 'DESCARCĂ CERTIFICATUL DE AUDIT SEMNAT' : 'DOWNLOAD SIGNED AUDIT CERTIFICATE'}
+            </a>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  if (step === 'sent' && session) {
+    const inviteSubject = isRo
+      ? `Invitație semnare contract: ${session.title}`
+      : `Contract signature request: ${session.title}`;
+    const inviteBody = isRo
+      ? `Bună ${session.partnerName},\n\nTe rog să citești și să semnezi electronic documentul "${session.title}" accesând link-ul securizat de mai jos (documentul PDF este disponibil pentru descărcare direct în pagină):\n${shareUrl}\n\nCod unic de securitate (OTP): ${session.otpCode}\n\nSemnătură conformă eIDAS prin NotarHash.com`
+      : `Hi ${session.partnerName},\n\nPlease review and sign "${session.title}" using the secure link below (the document is available inside the page):\n${shareUrl}\n\nOTP Security Code: ${session.otpCode}`;
+
+    const gmailUrl = `https://google.com{encodeURIComponent(
+      session.partnerEmail
+    )}&su=${encodeURIComponent(inviteSubject)}&body=${encodeURIComponent(inviteBody)}`;
+
+    const whatsappUrl = `https://wa.me{encodeURIComponent(inviteBody)}`;
+
+    return (
+      <div className="mt-6 space-y-5">
+        <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-4 text-sm text-emerald-300">
+          <strong>
+            {isRo
+              ? 'Contractul PDF a fost încărcat securizat și semnat de tine!'
+              : 'Contract PDF uploaded securely and signed by you!'}
+          </strong>{' '}
+          {isRo
+            ? `Trimite link-ul și codul OTP către ${session.partnerName} (${session.partnerEmail}). Destinatarul va putea descărca PDF-ul direct din link:`
+            : `Send the link and OTP code to ${session.partnerName} (${session.partnerEmail}). They will download the PDF directly from the link:`}
+        </div>
+
+        <div className="space-y-2 rounded-xl border border-slate-700 bg-slate-900 p-4 text-xs">
+          <div className="text-slate-400">{isRo ? 'Link securizat (conține documentul + semnare):' : 'Secure link (includes document + signing):'}</div>
+          <div className="break-all font-mono text-amber-400">{shareUrl}</div>
+          <div className="pt-2 text-slate-400">{isRo ? 'Cod securitate OTP:' : 'OTP Security Code:'}</div>
+          <div className="font-mono text-xl font-bold tracking-widest text-emerald-400">{session.otpCode}</div>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={copyShareDetails}
+            className="flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-3.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+          >
+            {copiedLink ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+            {copiedLink
+              ? isRo
+                ? 'Copiat!'
+                : 'Copied!'
+              : isRo
+              ? 'Copiază Link + OTP'
+              : 'Copy Link + OTP'}
+          </button>
+
+          <a
+            href={gmailUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-xl border border-slate-600 bg-slate-800 px-4 py-3.5 text-xs font-bold text-white hover:bg-slate-700"
+          >
+            <Mail className="h-4 w-4 text-amber-400" />
+            {isRo ? 'Trimite prin Gmail' : 'Send via Gmail'}
+          </a>
+
+          <a
+            href={whatsappUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3.5 text-xs font-bold text-emerald-300 hover:bg-emerald-500/20"
+          >
+            <Send className="h-4 w-4 text-emerald-400" />
+            {isRo ? 'Trimite pe WhatsApp' : 'Send via WhatsApp'}
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <form onSubmit={handleCreateAndSend} className="mt-6 space-y-5">
+      <div>
+
