@@ -42,24 +42,32 @@ export default function Hero() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [certData, setCertData] = useState<CertData | null>(null);
   const [copied, setCopied] = useState(false);
+  const [cachedGps, setCachedGps] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const getQuickGps = (): Promise<string> => {
+  const requestGpsNow = (): Promise<string> => {
     return new Promise((resolve) => {
       if (!('geolocation' in navigator)) {
-        resolve(isRo ? 'GPS indisponibil' : 'GPS unavailable');
+        resolve(isRo ? 'Nespecificată (dispozitiv fără GPS)' : 'Unspecified (no GPS)');
         return;
       }
       navigator.geolocation.getCurrentPosition(
         (pos) => {
-          resolve(`${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`);
+          const coords = `${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}`;
+          setCachedGps(coords);
+          resolve(coords);
         },
         () => {
-          resolve(isRo ? 'Locație GPS neautorizată' : 'GPS not authorized');
+          resolve(isRo ? 'Nespecificată (permisiune refuzată)' : 'Unspecified (permission denied)');
         },
-        { enableHighAccuracy: true, timeout: 3500, maximumAge: 0 }
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
       );
     });
+  };
+
+  const getQuickGps = async (): Promise<string> => {
+    if (cachedGps) return cachedGps;
+    return requestGpsNow();
   };
 
   const computeBlobSha256 = async (blob: Blob): Promise<string> => {
@@ -194,6 +202,8 @@ export default function Hero() {
       );
     });
   };
+
+
   const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -241,7 +251,7 @@ export default function Hero() {
           timestampUtc: origResult.timestampUtc,
         } as any);
       } catch {
-        // ignore if store signature differs
+        // ignore
       }
 
       setCertData({
@@ -296,7 +306,10 @@ export default function Hero() {
         {mode === 'select' && (
           <div className="mx-auto mt-10 grid max-w-4xl gap-6 sm:grid-cols-2">
             <button
-              onClick={() => setMode('witness')}
+              onClick={() => {
+                requestGpsNow();
+                setMode('witness');
+              }}
               className="group flex flex-col items-start rounded-2xl border-2 border-emerald-500 bg-slate-800/90 p-7 text-left shadow-xl transition hover:bg-slate-800"
             >
               <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-500 text-slate-950">
@@ -413,87 +426,4 @@ export default function Hero() {
 
                 <div className="grid gap-3 rounded-xl bg-slate-900/90 p-4 text-xs text-slate-300 sm:grid-cols-2">
                   <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-emerald-400" />                    <span>{formatUtc(certData.originalResult.timestampUtc, lang)}</span>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <MapPin className="h-4 w-4 text-emerald-400" />
-                    <span>{certData.gpsText}</span>
-                  </div>
-                </div>
-
-                <button
-                  onClick={handleDownloadStamped}
-                  className="flex w-full items-center justify-center gap-3 rounded-xl bg-emerald-500 px-6 py-4 text-lg font-bold text-slate-950 shadow-lg transition hover:bg-emerald-400"
-                >
-                  <Download className="h-6 w-6" />
-                  {isRo ? 'DESCARCĂ DOVADA CERTIFICATĂ' : 'DOWNLOAD CERTIFIED PROOF'}
-                </button>
-
-                <div className="rounded-xl border border-slate-700 bg-slate-900/70 p-4 text-xs text-slate-400">
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold text-slate-200">
-                      {isRo ? 'Cod unic verificare (SHA-256 fișier descărcat):' : 'Verification SHA-256 (downloaded file):'}
-                    </span>
-                    <button
-                      onClick={() => copyHash(certData.finalStampedHash)}
-                      className="inline-flex items-center gap-1 text-emerald-400 hover:underline"
-                    >
-                      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-                      {copied ? (isRo ? 'Copiat' : 'Copied') : isRo ? 'Copiază' : 'Copy'}
-                    </button>
-                  </div>
-                  <p className="mt-1 break-all font-mono text-[11px] text-emerald-400">
-                    {certData.finalStampedHash}
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => {
-                    setCertData(null);
-                    fileInputRef.current?.click();
-                  }}
-                  className="w-full rounded-xl border border-slate-600 py-2.5 text-sm font-medium text-slate-300 hover:bg-slate-700"
-                >
-                  {isRo ? 'Certifică altă poză sau alt document' : 'Certify another photo or document'}
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* FLUXUL 2: SEMNARE CONTRACTE COMERCIALE PE EMAIL */}
-        {mode === 'contract' && (
-          <div className="mx-auto mt-10 max-w-3xl rounded-2xl border border-amber-500/40 bg-slate-800/90 p-6 sm:p-8">
-            <button
-              onClick={() => setMode('select')}
-              className="inline-flex items-center gap-2 text-sm font-medium text-slate-400 hover:text-white"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {isRo ? 'Înapoi la alegere' : 'Back to options'}
-            </button>
-
-            <div className="mt-4 flex items-center gap-3">
-              <Mail className="h-7 w-7 text-amber-400" />
-              <h2 className="text-2xl font-bold text-white">
-                {isRo ? 'Semnare Contracte Comerciale pe Email' : 'Commercial Contract Signing via Email'}
-              </h2>
-            </div>
-
-            <p className="mt-3 text-sm leading-relaxed text-slate-300">
-              {isRo
-                ? 'Acest modul îți permite să încarci un contract PDF, să plasezi câmpul de semnătură și să îl trimiți pe email partenerului tău. Partenerul primește un cod unic de securitate (OTP), semnează direct de pe telefon sau calculator, iar ambii primiți contractul cu Certificatul de Audit atașat.'
-                : 'Upload a PDF contract, place the signature field, and email it to your partner. They verify via OTP code, sign from any device, and both receive the signed contract with an attached Audit Certificate.'}
-            </p>
-
-            <div className="mt-6 rounded-xl border border-amber-500/30 bg-amber-500/10 p-4 text-sm text-amber-200">
-              {isRo
-                ? 'Modulul de semnare între părți este în curs de activare pe infrastructura Cloudflare. Folosește butonul 1 pentru certificare instantă cu apostilă.'
-                : 'Multi-party contract signing is currently being connected to Cloudflare infrastructure. Use Option 1 for instant apostille certification.'}
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
+                    <Clock className="h-4 w-4 text-emerald-400" />
