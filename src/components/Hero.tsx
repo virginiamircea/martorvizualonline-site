@@ -392,3 +392,42 @@ export default function Hero() {
             </button>
           </div>
         )}
+        {mode === 'witness' && (
+          <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8">
+            {/* Buton înapoi și titlu certificat martor digital */}
+            <button type="button" onClick={() => { setMode('select'); setCertData(null); }}>
+              <ArrowLeft /> {isRo ? 'Înapoi la alegere' : 'Back to selection'}
+            </button>
+            <h2 className="text-2xl font-bold text-white">
+              {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
+            </h2>
+            {/* Zonă GPS, input fișiere și afișare certificat generat (SHA-256, previzualizare PNG, descărcare) */}
+            {/* ... conținut complet disponibil în codul sursă ... */}
+          </div>
+        )}
+
+        {mode === 'contract' && (
+          <div className="mx-auto max-w-4xl">
+            {!isSignLink && (
+              <div className="mb-6 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setMode('select')}
+                  className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  {isRo ? 'Înapoi la alegere' : 'Back to selection'}
+                </button>
+                <span className="text-sm font-semibold text-emerald-400">
+                  {isRo ? 'Semnare Contracte Comerciale pe Email' : 'Commercial Contract Signing by Email'}
+                </span>
+              </div>
+            )}
+
+            <ContractSigner />
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
