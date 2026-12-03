@@ -889,3 +889,50 @@ export default function ContractSigner() {
               <button
                 type="submit"
                 disabled={isSubmitting}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
+                {isRo ? 'Semnează, Certifică și Finalizează' : 'Sign, Certify & Complete'}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+      {step === 'completed' && session && (
+        <div className="space-y-6 text-center">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
+            <CheckCircle2 className="h-8 w-8" />
+          </div>
+          <div>
+            <h3 className="text-2xl font-bold text-slate-900">
+              {isRo ? 'Contract Semnat de Ambele Părți!' : 'Contract Signed by Both Parties!'}
+            </h3>
+            <p className="mt-1 text-sm text-slate-600">
+              {isRo
+                ? 'Certificatul de Audit cu ambele semnături și amprenta SHA-256 a fost generat.'
+                : 'The Audit Certificate with both signatures and SHA-256 hash has been generated.'}
+            </p>
+          </div>
+          {finalAuditUrl && (
+            <div className="space-y-4">
+              <img
+                src={finalAuditUrl}
+                alt="Certificat de Audit NotarHash"
+                className="mx-auto max-h-96 rounded-xl border border-slate-200 shadow-md"
+              />
+              <a
+                href={finalAuditUrl}
+                download={`Certificat-Audit-${session.contractId}.png`}
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+              >
+                <Download className="h-5 w-5" />
+                {isRo ? 'Descarcă Certificatul de Audit (PNG)' : 'Download Audit Certificate (PNG)'}
+              </a>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
