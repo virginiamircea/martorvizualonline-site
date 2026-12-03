@@ -426,9 +426,7 @@ export default function Hero() {
             </button>
           </div>
         )}
-// === SFARSIT HERO 3A ===
 
-        // === START HERO 3B ===
         {mode === 'witness' && (
           <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8">
             <div className="mb-6 flex items-center justify-between">
