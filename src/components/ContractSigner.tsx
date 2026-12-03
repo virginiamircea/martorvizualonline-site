@@ -443,13 +443,151 @@ export default function ContractSigner() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
-      {/* Componenta gestionează stările de încărcare, creare contract, trimitere link OTP și semnarea de către parteneri */}
-      {step === 'loading' && <div className="py-16 text-center"><Loader2 className="mx-auto h-10 w-10 animate-spin text-emerald-600" /></div>}
-      {step === 'create' && /* Formular creare contract și semnătură sender */ null}
-      {step === 'sent' && /* Vizualizare link trimis și cod OTP */ null}
-      {step === 'partner_sign' && /* Interfață semnare partener */ null}
-      {step === 'completed' && /* Confirmare și certificat audit */ null}
-    </div>
-  );
-}
+    <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl sm:p-8">
+      {step === 'loading' && (
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+          <p className="mt-4 text-base font-medium text-slate-700">
+            {isRo ? 'Se încarcă sesiunea de semnare...' : 'Loading signing session...'}
+          </p>
+        </div>
+      )}
+
+      {step === 'create' && (
+        <form onSubmit={handleCreateAndSend} className="space-y-6">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <FileSignature className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-slate-900">
+                {isRo ? 'Semnare Contract în 2 Părți (eIDAS)' : '2-Party Contract Signing (eIDAS)'}
+              </h3>
+              <p className="text-sm text-slate-500">
+                {isRo
+                  ? 'Încarcă documentul, semnează și trimite link-ul securizat cu OTP partenerului.'
+                  : 'Upload document, sign, and send a secure OTP link to your partner.'}
+              </p>
+            </div>
+          </div>
+
+          {otpError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{otpError}</div>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700">
+                {isRo ? '1. Încarcă Documentul (PDF, imagine, max 10 MB)' : '1. Upload Document (PDF, image, max 10 MB)'}
+              </label>
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-emerald-500 hover:bg-emerald-50/40">
+                <Upload className="h-7 w-7 text-emerald-600" />
+                <span className="mt-2 text-sm font-medium text-slate-700">
+                  {fileResult ? fileResult.fileName : isRo ? 'Selectează fișierul contractului' : 'Select contract file'}
+                </span>
+                {fileResult && (
+                  <span className="mt-1 font-mono text-xs text-emerald-700">
+                    SHA-256: {fileResult.hash.slice(0, 20)}... ({formatFileSize(fileResult.fileSize, lang)})
+                  </span>
+                )}
+                <input type="file" onChange={handleContractFile} className="hidden" required />
+              </label>
+              <label className="mt-3 mb-1.5 block text-sm font-semibold text-slate-700">
+                {isRo ? 'Titlu Contract' : 'Contract Title'}
+              </label>
+              <input
+                type="text"
+                value={contractTitle}
+                onChange={(e) => setContractTitle(e.target.value)}
+                placeholder={isRo ? 'Ex: Contract Prestări Servicii #12' : 'e.g. Service Agreement #12'}
+                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                {isRo ? 'Datele Tale (Expeditor)' : 'Your Details (Sender)'}
+              </p>
+              <input
+                type="text"
+                value={senderName}
+                onChange={(e) => setSenderName(e.target.value)}
+                placeholder={isRo ? 'Numele tău complet' : 'Your full name'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+              <input
+                type="email"
+                value={senderEmail}
+                onChange={(e) => setSenderEmail(e.target.value)}
+                placeholder={isRo ? 'Email-ul tău' : 'Your email'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                {isRo ? 'Date Partener (Destinatar)' : 'Partner Details (Recipient)'}
+              </p>
+              <input
+                type="text"
+                value={partnerName}
+                onChange={(e) => setPartnerName(e.target.value)}
+                placeholder={isRo ? 'Nume partener' : 'Partner full name'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+              <input
+                type="email"
+                value={partnerEmail}
+                onChange={(e) => setPartnerEmail(e.target.value)}
+                placeholder={isRo ? 'Email partener' : 'Partner email'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+            </div>
+          </div>
+
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="text-sm font-semibold text-slate-700">
+                {isRo ? '2. Semnătura Ta Olografă Digitală' : '2. Your Digital Handwritten Signature'}
+              </label>
+              <button
+                type="button"
+                onClick={initCanvas}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                <Eraser className="h-3.5 w-3.5" />
+                {isRo ? 'Șterge' : 'Clear'}
+              </button>
+            </div>
+            <canvas
+              ref={canvasRef}
+              width={600}
+              height={180}
+              onMouseDown={startDraw}
+              onMouseMove={draw}
+              onMouseUp={endDraw}
+              onMouseLeave={endDraw}
+              onTouchStart={startDraw}
+              onTouchMove={draw}
+              onTouchEnd={endDraw}
+              className="h-40 w-full cursor-crosshair touch-none rounded-xl border-2 border-slate-300 bg-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+            {isRo ? 'Semnează și Generează Invitația' : 'Sign & Generate Invitation'}
+          </button>
+        </form>
+      )}
