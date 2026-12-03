@@ -595,10 +595,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           </form>
         </div>
       )}
-// === SFARSIT 4 DIN 6 ===
 
-      // === START 5 DIN 6 ===
-      {step === 'create' && (
+            {step === 'create' && (
         <form onSubmit={handleCreateAndSend} className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -819,9 +817,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           </button>
         </div>
       )}
-// === SFARSIT 5 ===
 
-      // === START 6A ===
       {step === 'partner_sign' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
