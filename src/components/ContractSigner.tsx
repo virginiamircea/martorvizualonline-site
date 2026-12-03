@@ -1,4 +1,4 @@
-// === START CONTRACT 1 DIN 5 ===
+// === START 1 DIN 6 ===
 import React, { useState, useRef, useEffect } from 'react';
 import {
   FileSignature,
@@ -10,10 +10,8 @@ import {
   Eraser,
   Download,
   KeyRound,
-  Mail,
   Loader2,
   FileText,
-  MessageCircle,
   ShieldCheck,
   Search,
 } from 'lucide-react';
@@ -69,8 +67,10 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const [otpError, setOtpError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedConfirm, setCopiedConfirm] = useState(false);
   const [hasReadDocument, setHasReadDocument] = useState(false);
   const [finalAuditUrl, setFinalAuditUrl] = useState<string | null>(null);
+  const [finalSignedPdfUrl, setFinalSignedPdfUrl] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawingRef = useRef(false);
@@ -123,9 +123,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setStep('lookup');
     }
   }, [initialMode]);
-// === SFARSIT CONTRACT 1 DIN 5 ===
+// === SFARSIT 1 DIN 6 ===
 
-// === START CONTRACT 2 DIN 5 ===
+// === START 2 DIN 6 ===
   const initCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -190,8 +190,12 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const handleContractFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 10 * 1024 * 1024) {
-      alert(isRo ? 'Fișierul depășește limita de 10 MB.' : 'File exceeds 10 MB limit.');
+    if (file.size > 15 * 1024 * 1024) {
+      alert(
+        isRo
+          ? 'Fișierul depășește limita de 15 MB (~150–500 pagini PDF).'
+          : 'File exceeds the 15 MB limit (~150–500 PDF pages).'
+      );
       return;
     }
     const res = await computeSha256(file);
@@ -255,10 +259,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setIsSubmitting(false);
     }
   };
-// === SFARSIT CONTRACT 2 DIN 5 ===
-  // === START BUCATA A ===
-  const [finalSignedPdfUrl, setFinalSignedPdfUrl] = useState<string | null>(null);
+// === SFARSIT 2 DIN 6 ===
 
+// === START 3A ===
   const buildAuditCertificate = async (completedSession: ContractSession) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
@@ -337,7 +340,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     if (senderImg && senderImg.width > 0) {
       ctx.drawImage(senderImg, 70, y + 10, 500, 150);
     }
+// === SFARSIT 3A ===
 
+    // === START 3B ===
     y += 235;
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 24px sans-serif';
@@ -392,9 +397,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
 
     const auditPngDataUrl = canvas.toDataURL('image/png');
     setFinalAuditUrl(auditPngDataUrl);
-// === SFARSIT BUCATA A ===
 
-  // === START BUCATA B ===
     try {
       if (completedSession.fileDataUrl && completedSession.fileDataUrl.startsWith('data:application/pdf')) {
         const pdfLibUrl = 'https://esm.sh';
@@ -457,7 +460,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setFinalSignedPdfUrl(null);
     }
   };
+// === SFARSIT 3B ===
 
+// === START 4 DIN 6 ===
   const handlePartnerSign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session) return;
@@ -509,35 +514,23 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const copyInviteDetails = () => {
     if (!session) return;
     const text = isRo
-      ? `Bună ${session.partnerName},\n\nTe rog să semnezi documentul "${session.title}" pe NotarHash:\n1. Intră pe https://notarhash.com\n2. Apasă "Am primit un Contract de Semnat (Introdu ID)"\n3. ID Contract: ${session.contractId}\n4. Cod OTP de securitate: ${session.otpCode}`
-      : `Hello ${session.partnerName},\n\nPlease sign the document "${session.title}" on NotarHash:\n1. Open https://notarhash.com\n2. Click "Received a Contract to Sign (Enter ID)"\n3. Contract ID: ${session.contractId}\n4. Security OTP Code: ${session.otpCode}`;
+      ? `Bună ${session.partnerName},\n\nTe rog să semnezi electronic documentul "${session.title}" pe NotarHash:\n1. Intră pe https://notarhash.com\n2. Apasă butonul „Am primit un Contract de Semnat (Introdu ID)”\n3. Introdu ID Contract: ${session.contractId}\n4. Citește documentul și introdu Codul OTP: ${session.otpCode}\n5. Desenează semnătura și descarcă Contractul PDF semnat pe fiecare pagină.`
+      : `Hello ${session.partnerName},\n\nPlease electronically sign "${session.title}" on NotarHash:\n1. Open https://notarhash.com\n2. Click "Received a Contract to Sign (Enter ID)"\n3. Enter Contract ID: ${session.contractId}\n4. Read the document and enter OTP Code: ${session.otpCode}\n5. Draw your signature and download the signed PDF contract.`;
     navigator.clipboard.writeText(text);
     setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
+    setTimeout(() => setCopiedLink(false), 3000);
   };
 
-  const getWhatsAppUrl = () => {
-    if (!session) return '#';
+  const copyCompletionDetails = () => {
+    if (!session) return;
     const text = isRo
-      ? `Bună ${session.partnerName}, intră pe https://notarhash.com -> apasă "Am primit un Contract de Semnat (Introdu ID)" -> ID Contract: ${session.contractId} · Cod OTP: ${session.otpCode}`
-      : `Hello ${session.partnerName}, open https://notarhash.com -> click "Received a Contract to Sign (Enter ID)" -> Contract ID: ${session.contractId} · OTP Code: ${session.otpCode}`;
-    return `https://wa.me{encodeURIComponent(text)}`;
+      ? `Bună ${session.senderName},\n\nAm semnat electronic contractul "${session.title}" (ID: ${session.contractId}) pe NotarHash.\nPoți descărca exemplarul final (certificat pe fiecare pagină + Certificatul de Audit) intrând pe https://notarhash.com -> „Am primit un Contract de Semnat (Introdu ID)” -> ${session.contractId}.\n\nMulțumesc,\n${session.partnerName}`
+      : `Hello ${session.senderName},\n\nI electronically signed "${session.title}" (ID: ${session.contractId}) on NotarHash.\nYou can download the final signed PDF at https://notarhash.com using ID ${session.contractId}.\n\nThank you,\n${session.partnerName}`;
+    navigator.clipboard.writeText(text);
+    setCopiedConfirm(true);
+    setTimeout(() => setCopiedConfirm(false), 3000);
   };
 
-  const getGmailUrl = () => {
-    if (!session) return '#';
-    const subject = isRo
-      ? `Invitație semnare contract: ${session.title}`
-      : `Contract signature request: ${session.title}`;
-    const body = isRo
-      ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Intră pe https://notarhash.com\n2. Apasă butonul "Am primit un Contract de Semnat (Introdu ID)"\n3. Introdu ID Contract: ${session.contractId}\n4. Introdu codul OTP: ${session.otpCode}\n5. Desenează semnătura și descarcă Contractul PDF semnat.\n\nMulțumim,\nEchipa NotarHash`
-      : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open https://notarhash.com\n2. Click "Received a Contract to Sign (Enter ID)"\n3. Enter Contract ID: ${session.contractId}\n4. Enter OTP code: ${session.otpCode}\n5. Draw your signature and download the signed PDF.\n\nThank you,\nNotarHash`;
-    return `https://google.com{encodeURIComponent(
-      session.partnerEmail
-    )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
-// === SFARSIT BUCATA B ===
-// === START BUCATA C ===
   return (
     <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl sm:p-8">
       {step === 'loading' && (
@@ -602,7 +595,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           </form>
         </div>
       )}
+// === SFARSIT 4 DIN 6 ===
 
+      // === START 5 DIN 6 ===
       {step === 'create' && (
         <form onSubmit={handleCreateAndSend} className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
@@ -628,7 +623,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           <div className="space-y-4">
             <div>
               <label className="mb-2 block text-sm font-semibold text-slate-700">
-                {isRo ? '1. Încarcă Documentul (PDF recomandat, max 10 MB)' : '1. Upload Document (PDF recommended, max 10 MB)'}
+                {isRo
+                  ? '1. Încarcă Documentul (PDF recomandat, max 15 MB · cca. 150–500 pagini text)'
+                  : '1. Upload Document (PDF recommended, max 15 MB · approx. 150–500 text pages)'}
               </label>
               <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-emerald-500 hover:bg-emerald-50/40">
                 <Upload className="h-7 w-7 text-emerald-600" />
@@ -642,6 +639,12 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
                 )}
                 <input type="file" onChange={handleContractFile} className="hidden" required />
               </label>
+              <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
+                {isRo
+                  ? 'Fiecare pagină a PDF-ului (până la 15 MB / cca. 150–500 pagini text sau 30–80 pagini scanate) va primi automat ștampila de audit, amprenta SHA-256 și ambele semnături.'
+                  : 'Every page of the PDF (up to 15 MB / approx. 150–500 text pages or 30–80 scanned pages) automatically receives the audit stamp, SHA-256 hash, and both signatures.'}
+              </p>
+
               <label className="mt-3 mb-1.5 block text-sm font-semibold text-slate-700">
                 {isRo ? 'Titlu Contract' : 'Contract Title'}
               </label>
@@ -752,506 +755,73 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               </p>
               <p className="text-sm text-emerald-800">
                 {isRo
-
-
-// === START CONTRACT 3A ===
-  const [finalSignedPdfUrl, setFinalSignedPdfUrl] = useState<string | null>(null);
-
-  const buildAuditCertificate = async (completedSession: ContractSession) => {
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d')!;
-    canvas.width = 1240;
-    canvas.height = 1650;
-
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.fillRect(0, 0, canvas.width, 150);
-
-    ctx.fillStyle = '#10b981';
-    ctx.font = 'bold 28px sans-serif';
-    ctx.fillText('NOTARHASH · CERTIFICAT DE AUDIT ȘI SEMNĂTURĂ ELECTRONICĂ', 60, 68);
-
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '20px sans-serif';
-    ctx.fillText(
-      `ID Contract: ${completedSession.contractId} · Conform Regulamentului UE 910/2014 (eIDAS) & Legea 214/2024`,
-      60,
-      112
-    );
-
-    let y = 215;
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('1. DETALII DOCUMENT SEMNAT', 60, y);
-
-    y += 42;
-    ctx.font = '20px sans-serif';
-    ctx.fillStyle = '#334155';
-    ctx.fillText(`Titlu contract: ${completedSession.title}`, 60, y);
-    y += 34;
-    ctx.fillText(
-      `Fișier original: ${completedSession.fileName} (${formatFileSize(completedSession.fileSize, lang)})`,
-      60,
-      y
-    );
-    y += 34;
-    ctx.fillStyle = '#047857';
-    ctx.font = 'bold 17px monospace';
-    ctx.fillText(`Amprentă SHA-256: ${completedSession.fileHash}`, 60, y);
-
-    const loadSig = (src: string): Promise<HTMLImageElement> =>
-      new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => resolve(img);
-        img.onerror = () => resolve(img);
-        img.src = src;
-      });
-
-    const [senderImg, partnerImg] = await Promise.all([
-      loadSig(completedSession.senderSignatureDataUrl),
-      completedSession.partnerSignatureDataUrl
-        ? loadSig(completedSession.partnerSignatureDataUrl)
-        : Promise.resolve(null),
-    ]);
-
-    y += 80;
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('2. EXPEDITOR / INIȚIATOR CONTRACT', 60, y);
-
-    y += 38;
-    ctx.font = '20px sans-serif';
-    ctx.fillStyle = '#334155';
-    ctx.fillText(`Nume: ${completedSession.senderName} (${completedSession.senderEmail})`, 60, y);
-    y += 34;
-    ctx.fillText(`Semnat la (UTC): ${formatUtc(completedSession.senderSignedAt, lang)}`, 60, y);
-
-    y += 24;
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(60, y, 520, 170);
-    if (senderImg && senderImg.width > 0) {
-      ctx.drawImage(senderImg, 70, y + 10, 500, 150);
-    }
-
-    y += 235;
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 24px sans-serif';
-    ctx.fillText('3. DESTINATAR / SEMNATAR PARTENER', 60, y);
-
-    y += 38;
-    ctx.font = '20px sans-serif';
-    ctx.fillStyle = '#334155';
-    ctx.fillText(`Nume: ${completedSession.partnerName} (${completedSession.partnerEmail})`, 60, y);
-    y += 34;
-    ctx.fillText(
-      `Semnat la (UTC): ${
-        completedSession.partnerSignedAt ? formatUtc(completedSession.partnerSignedAt, lang) : '-'
-      }`,
-      60,
-      y
-    );
-    y += 34;
-    ctx.fillStyle = '#047857';
-    ctx.font = 'bold 19px sans-serif';
-    ctx.fillText(`Autentificare: Cod OTP verificat (${completedSession.otpCode})`, 60, y);
-
-    y += 24;
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.lineWidth = 2;
-    ctx.strokeRect(60, y, 520, 170);
-    if (partnerImg && partnerImg.width > 0) {
-      ctx.drawImage(partnerImg, 70, y + 10, 500, 150);
-    }
-
-    y += 235;
-    ctx.fillStyle = '#f8fafc';
-    ctx.fillRect(60, y, canvas.width - 120, 130);
-    ctx.strokeStyle = '#cbd5e1';
-    ctx.strokeRect(60, y, canvas.width - 120, 130);
-
-    ctx.fillStyle = '#0f172a';
-    ctx.font = 'bold 18px sans-serif';
-    ctx.fillText('VERIFICARE ȘI INTEGRITATE CRIPTOGRAFICĂ', 85, y + 42);
-    ctx.fillStyle = '#475569';
-    ctx.font = '16px sans-serif';
-    ctx.fillText(
-      'Acest certificat atestă acordul electronic al părților asupra documentului identificat prin hash SHA-256.',
-      85,
-      y + 76
-    );
-    ctx.fillText(
-      `Verificabil online la: https://notarhash.com (ID Contract: ${completedSession.contractId})`,
-      85,
-      y + 104
-    );
-
-    const auditPngDataUrl = canvas.toDataURL('image/png');
-    setFinalAuditUrl(auditPngDataUrl);
-// === SFARSIT CONTRACT 3A ===
-
-    // === START BUCATA B ===
-    try {
-      if (completedSession.fileDataUrl && completedSession.fileDataUrl.startsWith('data:application/pdf')) {
-        const pdfLibUrl = 'https://esm.sh';
-        const { PDFDocument, rgb, StandardFonts } = await import(/* @vite-ignore */ pdfLibUrl);
-
-        const pdfBytes = await fetch(completedSession.fileDataUrl).then((r) => r.arrayBuffer());
-        const pdfDoc = await PDFDocument.load(pdfBytes);
-        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
-
-        const senderPng = await pdfDoc.embedPng(completedSession.senderSignatureDataUrl);
-        const partnerPng = completedSession.partnerSignatureDataUrl
-          ? await pdfDoc.embedPng(completedSession.partnerSignatureDataUrl)
-          : null;
-        const auditPng = await pdfDoc.embedPng(auditPngDataUrl);
-
-        const pages = pdfDoc.getPages();
-        const totalPages = pages.length;
-
-        pages.forEach((page, idx) => {
-          const { width } = page.getSize();
-          const barH = 42;
-          page.drawRectangle({
-            x: 16,
-            y: 10,
-            width: width - 32,
-            height: barH,
-            color: rgb(0.96, 0.98, 0.97),
-            borderColor: rgb(0.06, 0.72, 0.5),
-            borderWidth: 0.8,
-          });
-
-          page.drawText(
-            `NotarHash eIDAS · ID: ${completedSession.contractId} · Pag. ${idx + 1}/${totalPages}`,
-            { x: 24, y: 37, size: 7.5, font: fontBold, color: rgb(0.06, 0.09, 0.16) }
-          );
-          page.drawText(
-            `SHA-256: ${completedSession.fileHash.slice(0, 36)}... · UTC: ${completedSession.partnerSignedAt || completedSession.senderSignedAt}`,
-            { x: 24, y: 25, size: 6.5, font: fontReg, color: rgb(0.2, 0.25, 0.33) }
-          );
-          page.drawText(
-            `Semnat: ${completedSession.senderName} & ${completedSession.partnerName} (OTP verificat)`,
-            { x: 24, y: 14, size: 6.5, font: fontBold, color: rgb(0.02, 0.47, 0.34) }
-          );
-
-          page.drawImage(senderPng, { x: width - 155, y: 14, width: 62, height: 32 });
-          if (partnerPng) {
-            page.drawImage(partnerPng, { x: width - 85, y: 14, width: 62, height: 32 });
-          }
-        });
-
-        const auditPage = pdfDoc.addPage([595.28, 841.89]);
-        auditPage.drawImage(auditPng, { x: 20, y: 20, width: 555, height: 740 });
-
-        const signedPdfBytes = await pdfDoc.save();
-        const blob = new Blob([signedPdfBytes], { type: 'application/pdf' });
-        setFinalSignedPdfUrl(URL.createObjectURL(blob));
-      }
-    } catch {
-      setFinalSignedPdfUrl(null);
-    }
-  };
-
-  const handlePartnerSign = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!session) return;
-    setOtpError('');
-
-    if (!otpInput.trim()) {
-      setOtpError(isRo ? 'Introdu codul OTP primit de la expeditor.' : 'Please enter the OTP code.');
-      return;
-    }
-
-    if (!hasDrawnRef.current) {
-      setOtpError(isRo ? 'Te rugăm să desenezi semnătura în caseta albă.' : 'Please draw your signature first.');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      const partnerSig = canvasRef.current!.toDataURL('image/png');
-      const res = await fetch('/api/contracts', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'sign',
-          contractId: session.contractId,
-          otpCode: otpInput.trim(),
-          partnerSignatureDataUrl: partnerSig,
-        }),
-      });
-      const data = await res.json();
-
-      if (!res.ok || !data?.ok) {
-        setOtpError(data?.error || (isRo ? 'Cod OTP invalid sau eroare la semnare.' : 'Invalid OTP or signing error.'));
-        return;
-      }
-
-      const updatedSession: ContractSession = data.session || {
-        ...session,
-        partnerSignedAt: new Date().toISOString(),
-        partnerSignatureDataUrl: partnerSig,
-      };
-      setSession(updatedSession);
-      await buildAuditCertificate(updatedSession);
-      setStep('completed');
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
-  const copyInviteDetails = () => {
-    if (!session) return;
-    const text = isRo
-      ? `Bună ${session.partnerName},\n\nTe rog să semnezi documentul "${session.title}" pe NotarHash:\n1. Intră pe https://notarhash.com\n2. Apasă "Am primit un Contract de Semnat (Introdu ID)"\n3. ID Contract: ${session.contractId}\n4. Cod OTP de securitate: ${session.otpCode}`
-      : `Hello ${session.partnerName},\n\nPlease sign the document "${session.title}" on NotarHash:\n1. Open https://notarhash.com\n2. Click "Received a Contract to Sign (Enter ID)"\n3. Contract ID: ${session.contractId}\n4. Security OTP Code: ${session.otpCode}`;
-    navigator.clipboard.writeText(text);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
-
-  const getWhatsAppUrl = () => {
-    if (!session) return '#';
-    const text = isRo
-      ? `Bună ${session.partnerName}, intră pe https://notarhash.com -> apasă "Am primit un Contract de Semnat (Introdu ID)" -> ID Contract: ${session.contractId} · Cod OTP: ${session.otpCode}`
-      : `Hello ${session.partnerName}, open https://notarhash.com -> click "Received a Contract to Sign (Enter ID)" -> Contract ID: ${session.contractId} · OTP Code: ${session.otpCode}`;
-    return `https://wa.me{encodeURIComponent(text)}`;
-  };
-
-  const getGmailUrl = () => {
-    if (!session) return '#';
-    const subject = isRo
-      ? `Invitație semnare contract: ${session.title}`
-      : `Contract signature request: ${session.title}`;
-    const body = isRo
-      ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Intră pe https://notarhash.com\n2. Apasă butonul "Am primit un Contract de Semnat (Introdu ID)"\n3. Introdu ID Contract: ${session.contractId}\n4. Introdu codul OTP: ${session.otpCode}\n5. Desenează semnătura și descarcă Contractul PDF semnat.\n\nMulțumim,\nEchipa NotarHash`
-      : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open https://notarhash.com\n2. Click "Received a Contract to Sign (Enter ID)"\n3. Enter Contract ID: ${session.contractId}\n4. Enter OTP code: ${session.otpCode}\n5. Draw your signature and download the signed PDF.\n\nThank you,\nNotarHash`;
-    return `https://google.com{encodeURIComponent(
-      session.partnerEmail
-    )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-  };
-// === SFARSIT BUCATA B ===
-// === START BUCATA C ===
-  return (
-    <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl sm:p-8">
-      {step === 'loading' && (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
-          <p className="mt-4 text-base font-medium text-slate-700">
-            {isRo ? 'Se încarcă sesiunea de semnare...' : 'Loading signing session...'}
-          </p>
-        </div>
-      )}
-
-      {step === 'lookup' && (
-        <div className="space-y-6">
-          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-slate-900">
-                {isRo ? 'Deschide Contractul pentru Semnare' : 'Open Contract for Signing'}
-              </h3>
-              <p className="text-sm text-slate-500">
-                {isRo
-                  ? 'Introdu ID-ul Contractului primit pe email sau WhatsApp.'
-                  : 'Enter the Contract ID received via email or WhatsApp.'}
+                  ? `Copiază datele de mai jos și trimite-le către ${session.partnerName} pe email, WhatsApp sau SMS.`
+                  : `Copy the details below and send them to ${session.partnerName} via email, WhatsApp, or SMS.`}
               </p>
             </div>
           </div>
 
-          {otpError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{otpError}</div>
-          )}
-
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              loadContractById(lookupId);
-            }}
-            className="space-y-4"
-          >
-            <div>
-              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
-                {isRo ? 'ID Contract (ex: NH-2026-...)' : 'Contract ID (e.g. NH-2026-...)'}
-              </label>
-              <input
-                type="text"
-                value={lookupId}
-                onChange={(e) => setLookupId(e.target.value)}
-                placeholder="NH-..."
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 font-mono text-base focus:border-emerald-500 focus:outline-none"
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-            >
-              <Search className="h-5 w-5" />
-              {isRo ? 'Deschide Documentul' : 'Open Document'}
-            </button>
-          </form>
-        </div>
-      )}
-
-      {step === 'create' && (
-        <form onSubmit={handleCreateAndSend} className="space-y-6">
-          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <FileSignature className="h-6 w-6" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-slate-900">
-                {isRo ? 'Semnare Contract în 2 Părți (eIDAS)' : '2-Party Contract Signing (eIDAS)'}
-              </h3>
-              <p className="text-sm text-slate-500">
-                {isRo
-                  ? 'Încarcă documentul, semnează și trimite ID-ul și codul OTP partenerului.'
-                  : 'Upload document, sign, and send the Contract ID and OTP code to your partner.'}
-              </p>
-            </div>
-          </div>
-
-          {otpError && (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{otpError}</div>
-          )}
-
-          <div className="space-y-4">
-            <div>
-              <label className="mb-2 block text-sm font-semibold text-slate-700">
-                {isRo ? '1. Încarcă Documentul (PDF recomandat, max 10 MB)' : '1. Upload Document (PDF recommended, max 10 MB)'}
-              </label>
-              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-emerald-500 hover:bg-emerald-50/40">
-                <Upload className="h-7 w-7 text-emerald-600" />
-                <span className="mt-2 text-sm font-medium text-slate-700">
-                  {fileResult ? fileResult.fileName : isRo ? 'Selectează fișierul contractului' : 'Select contract file'}
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+                <span className="text-xs font-semibold text-slate-600">
+                  {isRo ? 'ID Contract:' : 'Contract ID:'}
                 </span>
-                {fileResult && (
-                  <span className="mt-1 font-mono text-xs text-emerald-700">
-                    SHA-256: {fileResult.hash.slice(0, 20)}... ({formatFileSize(fileResult.fileSize, lang)})
-                  </span>
-                )}
-                <input type="file" onChange={handleContractFile} className="hidden" required />
-              </label>
-              <label className="mt-3 mb-1.5 block text-sm font-semibold text-slate-700">
-                {isRo ? 'Titlu Contract' : 'Contract Title'}
-              </label>
-              <input
-                type="text"
-                value={contractTitle}
-                onChange={(e) => setContractTitle(e.target.value)}
-                placeholder={isRo ? 'Ex: Contract Prestări Servicii #12' : 'e.g. Service Agreement #12'}
-                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
-                required
-              />
+                <span className="font-mono text-sm font-bold text-slate-900">{session.contractId}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+                <span className="text-xs font-semibold text-amber-900">
+                  {isRo ? 'Cod OTP:' : 'OTP Code:'}
+                </span>
+                <span className="font-mono text-base font-extrabold tracking-widest text-amber-900">
+                  {session.otpCode}
+                </span>
+              </div>
             </div>
-          </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                {isRo ? 'Datele Tale (Expeditor)' : 'Your Details (Sender)'}
+            <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700">
+              <p className="mb-1.5 font-bold text-slate-900">
+                {isRo ? 'Cum semnează destinatarul (3 pași simpli):' : 'How the recipient signs (3 simple steps):'}
               </p>
-              <input
-                type="text"
-                value={senderName}
-                onChange={(e) => setSenderName(e.target.value)}
-                placeholder={isRo ? 'Numele tău complet' : 'Your full name'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
-              <input
-                type="email"
-                value={senderEmail}
-                onChange={(e) => setSenderEmail(e.target.value)}
-                placeholder={isRo ? 'Email-ul tău' : 'Your email'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
+              <ol className="list-decimal space-y-1 pl-4">
+                <li>
+                  {isRo
+                    ? 'Intră pe https://notarhash.com și apasă butonul „Am primit un Contract de Semnat (Introdu ID)”.'
+                    : 'Opens https://notarhash.com and clicks "Received a Contract to Sign (Enter ID)".'}
+                </li>
+                <li>
+                  {isRo
+                    ? `Introduce ID-ul Contractului (${session.contractId}), citește documentul și apasă „Mergi la Semnare”.`
+                    : `Enters the Contract ID (${session.contractId}), reads the document, and clicks "Proceed to Sign".`}
+                </li>
+                <li>
+                  {isRo
+                    ? `Introduce Codul OTP (${session.otpCode}), desenează semnătura și descarcă Contractul PDF semnat pe fiecare pagină.`
+                    : `Enters the OTP Code (${session.otpCode}), draws their signature, and downloads the signed PDF contract.`}
+                </li>
+              </ol>
             </div>
-
-            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                {isRo ? 'Date Partener (Destinatar)' : 'Partner Details (Recipient)'}
-              </p>
-              <input
-                type="text"
-                value={partnerName}
-                onChange={(e) => setPartnerName(e.target.value)}
-                placeholder={isRo ? 'Nume partener' : 'Partner full name'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
-              <input
-                type="email"
-                value={partnerEmail}
-                onChange={(e) => setPartnerEmail(e.target.value)}
-                placeholder={isRo ? 'Email partener' : 'Partner email'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <div className="mb-2 flex items-center justify-between">
-              <label className="text-sm font-semibold text-slate-700">
-                {isRo ? '2. Semnătura Ta Olografă Digitală' : '2. Your Digital Handwritten Signature'}
-              </label>
-              <button
-                type="button"
-                onClick={initCanvas}
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
-              >
-                <Eraser className="h-3.5 w-3.5" />
-                {isRo ? 'Șterge' : 'Clear'}
-              </button>
-            </div>
-            <canvas
-              ref={canvasRef}
-              width={600}
-              height={180}
-              onMouseDown={startDraw}
-              onMouseMove={draw}
-              onMouseUp={endDraw}
-              onMouseLeave={endDraw}
-              onTouchStart={startDraw}
-              onTouchMove={draw}
-              onTouchEnd={endDraw}
-              className="h-40 w-full cursor-crosshair touch-none rounded-xl border-2 border-slate-300 bg-white"
-            />
           </div>
 
           <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+            type="button"
+            onClick={copyInviteDetails}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
           >
-            {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-            {isRo ? 'Semnează și Generează Invitația' : 'Sign & Generate Invitation'}
+            {copiedLink ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
+            {copiedLink
+              ? isRo
+                ? 'Instrucțiunile + ID + OTP au fost copiate! Lipește-le în email sau WhatsApp'
+                : 'Instructions + ID + OTP copied! Paste them in email or WhatsApp'
+              : isRo
+              ? 'Copiază Instrucțiunile + ID Contract + Cod OTP'
+              : 'Copy Instructions + Contract ID + OTP Code'}
           </button>
-        </form>
+        </div>
       )}
+// === SFARSIT 5 ===
 
-      {step === 'sent' && session && (
-        <div className="space-y-6">
-          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
-            <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
-            <div>
-              <p className="font-bold">
-                {isRo ? 'Contract pregătit și semnat de tine!' : 'Contract prepared and signed by you!'}
-              </p>
-              <p className="text-sm text-emerald-800">
-                {isRo
-
-                  // === START BUCATA D1 ===
+      // === START 6A ===
       {step === 'partner_sign' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
@@ -1327,7 +897,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               </div>
             )}
           </div>
+// === SFARSIT 6A ===
 
+          // === START 6B-1 ===
           {hasReadDocument && (
             <form onSubmit={handlePartnerSign} className="space-y-5 rounded-xl border-2 border-emerald-200 bg-white p-5">
               <span className="block text-xs font-bold uppercase tracking-wider text-emerald-700">
@@ -1398,9 +970,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           )}
         </div>
       )}
-// === SFARSIT BUCATA D1 ===
+// === SFARSIT 6B-1 ===
 
-               // === START BUCATA D2 ===
+      // === START 6B-2 ===
       {step === 'completed' && session && (
         <div className="space-y-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -1441,48 +1013,20 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
             )}
           </div>
 
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 text-left">
-            <p className="text-xs font-bold uppercase text-slate-500">
-              {isRo ? 'Trimite confirmarea către expeditor' : 'Notify sender of completion'}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-3">
-              <a
-                href={`https://wa.me{encodeURIComponent(
-                  isRo
-                    ? `Bună ${session.senderName}, am semnat contractul "${session.title}" (ID: ${session.contractId}) pe NotarHash! Îl poți descărca și tu de pe https://notarhash.com introducând ID-ul ${session.contractId}.`
-                    : `Hello ${session.senderName}, I signed the contract "${session.title}" (ID: ${session.contractId}) on NotarHash! You can download it at https://notarhash.com with ID ${session.contractId}.`
-                )}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-xs font-bold text-white hover:bg-green-700"
-              >
-                <MessageCircle className="h-4 w-4" />
-                {isRo ? 'Anunță Expeditorul pe WhatsApp' : 'Notify Sender on WhatsApp'}
-              </a>
-              <button
-                type="button"
-                onClick={() =>
-                  window.open(
-                    `https://google.com{encodeURIComponent(
-                      session.senderEmail
-                    )}&su=${encodeURIComponent(
-                      isRo ? `Contract semnat: ${session.title}` : `Contract signed: ${session.title}`
-                    )}&body=${encodeURIComponent(
-                      isRo
-                        ? `Bună ${session.senderName},\n\nAm semnat electronic contractul "${session.title}" (ID: ${session.contractId}).\nPoți descărca exemplarul final semnat pe fiecare pagină direct de pe https://notarhash.com -> "Am primit un Contract de Semnat (Introdu ID)" -> ${session.contractId}.\n\nMulțumesc,\n${session.partnerName}`
-                        : `Hello ${session.senderName},\n\nI electronically signed "${session.title}" (ID: ${session.contractId}).\nYou can download the final signed PDF at https://notarhash.com using ID ${session.contractId}.\n\nThank you,\n${session.partnerName}`
-                    )}`,
-                    '_blank',
-                    'noopener,noreferrer'
-                  )
-                }
-                className="inline-flex items-center gap-2 rounded-lg bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700"
-              >
-                <Mail className="h-4 w-4" />
-                {isRo ? 'Anunță Expeditorul pe Gmail' : 'Notify Sender on Gmail'}
-              </button>
-            </div>
-          </div>
+          <button
+            type="button"
+            onClick={copyCompletionDetails}
+            className="flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-300 bg-emerald-50 px-5 py-3.5 text-sm font-bold text-emerald-900 transition hover:bg-emerald-100"
+          >
+            {copiedConfirm ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4 text-emerald-600" />}
+            {copiedConfirm
+              ? isRo
+                ? 'Confirmarea + ID Contract au fost copiate! Trimite-le expeditorului'
+                : 'Confirmation + Contract ID copied! Send to sender'
+              : isRo
+              ? 'Copiază Confirmarea + ID Contract pentru Expeditor'
+              : 'Copy Confirmation + Contract ID for Sender'}
+          </button>
 
           {finalAuditUrl && (
             <img
@@ -1496,5 +1040,6 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     </div>
   );
 }
-// === SFARSIT BUCATA D2 ===
- 
+// === SFARSIT 6B-2 ===
+
+                    
