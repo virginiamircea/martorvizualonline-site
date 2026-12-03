@@ -14,6 +14,7 @@ import {
   FileText,
   MessageCircle,
   ShieldCheck,
+  Search,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import {
@@ -46,7 +47,14 @@ export default function ContractSigner() {
   const { lang } = useLanguage();
   const isRo = lang === 'ro';
 
-  const [step, setStep] = useState<'loading' | 'create' | 'sent' | 'partner_sign' | 'completed'>('create');
+  const isSemneazaPath =
+    typeof window !== 'undefined' &&
+    (window.location.pathname.startsWith('/semneaza') || window.location.pathname.startsWith('/sign'));
+
+  const [step, setStep] = useState<'loading' | 'lookup' | 'create' | 'sent' | 'partner_sign' | 'completed'>(
+    isSemneazaPath ? 'lookup' : 'create'
+  );
+  const [lookupId, setLookupId] = useState('');
   const [fileResult, setFileResult] = useState<HashResult | null>(null);
   const [fileDataUrl, setFileDataUrl] = useState<string | null>(null);
   const [contractTitle, setContractTitle] = useState('');
@@ -66,37 +74,52 @@ export default function ContractSigner() {
   const isDrawingRef = useRef(false);
   const hasDrawnRef = useRef(false);
 
+  const loadContractById = async (contractIdToLoad: string) => {
+    const cleanId = contractIdToLoad.trim();
+    if (!cleanId) return;
+    setOtpError('');
+    setStep('loading');
+    try {
+      const res = await fetch('/api/contracts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'get', contractId: cleanId }),
+      });
+      const data = await res.json();
+      if (data?.ok && data.session) {
+        setSession(data.session);
+        if (data.session.partnerSignedAt) {
+          await buildAuditCertificate(data.session);
+          setStep('completed');
+        } else {
+          setStep('partner_sign');
+        }
+      } else {
+        setOtpError(
+          data?.error ||
+            (isRo
+              ? 'Contractul nu a fost găsit. Verifică ID-ul primit de la expeditor.'
+              : 'Contract not found. Check the ID received from sender.')
+        );
+        setStep(isSemneazaPath ? 'lookup' : 'create');
+      }
+    } catch {
+      setOtpError(isRo ? 'Eroare de conexiune la încărcarea contractului.' : 'Connection error loading contract.');
+      setStep(isSemneazaPath ? 'lookup' : 'create');
+    }
+  };
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const pathMatch = window.location.pathname.match(/\/sign\/([^/]+)/);
-    const hashMatch = window.location.hash.match(/sign=([^&]+)/);
-    const signId = params.get('sign') || pathMatch?.[1] || hashMatch?.[1];
-    if (!signId) return;
-
-    setStep('loading');
-    fetch('/api/contracts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'get', contractId: signId }),
-    })
-      .then((res) => res.json())
-      .then(async (data) => {
-        if (data?.ok && data.session) {
-          setSession(data.session);
-          if (data.session.partnerSignedAt) {
-            await buildAuditCertificate(data.session);
-            setStep('completed');
-          } else {
-            setStep('partner_sign');
-          }
-        } else {
-          setOtpError(data?.error || (isRo ? 'Contractul nu a fost găsit.' : 'Contract not found.'));
-          setStep('create');
-        }
-      })
-      .catch(() => {
-        setStep('create');
-      });
+    const pathMatch = window.location.pathname.match(/\/(?:semneaza|sign)\/([^/]+)/);
+    const hashMatch = window.location.hash.match(/(?:sign|id)=([^&]+)/);
+    const signId = params.get('id') || params.get('sign') || pathMatch?.[1] || hashMatch?.[1];
+    if (signId) {
+      setLookupId(signId);
+      loadContractById(signId);
+    } else if (isSemneazaPath) {
+      setStep('lookup');
+    }
   }, []);
 
   const initCanvas = () => {
@@ -416,8 +439,8 @@ export default function ContractSigner() {
   const copyInviteDetails = () => {
     if (!session) return;
     const text = isRo
-      ? `Bună ${session.partnerName},\n\nTe rog să semnezi documentul "${session.title}" pe NotarHash:\nLink: ${signLink}\nCod OTP de securitate: ${session.otpCode}`
-      : `Hello ${session.partnerName},\n\nPlease sign the document "${session.title}" on NotarHash:\nLink: ${signLink}\nSecurity OTP Code: ${session.otpCode}`;
+      ? `Bună ${session.partnerName},\n\nTe rog să semnezi documentul "${session.title}" pe NotarHash:\nLink: ${signLink}\nID Contract: ${session.contractId}\nCod OTP de securitate: ${session.otpCode}`
+      : `Hello ${session.partnerName},\n\nPlease sign the document "${session.title}" on NotarHash:\nLink: ${signLink}\nContract ID: ${session.contractId}\nSecurity OTP Code: ${session.otpCode}`;
     navigator.clipboard.writeText(text);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -426,8 +449,8 @@ export default function ContractSigner() {
   const getWhatsAppUrl = () => {
     if (!session) return '#';
     const text = isRo
-      ? `Bună ${session.partnerName}, te rog să semnezi contractul "${session.title}" aici: ${signLink} · Cod OTP: ${session.otpCode}`
-      : `Hello ${session.partnerName}, please sign the contract "${session.title}" here: ${signLink} · OTP Code: ${session.otpCode}`;
+      ? `Bună ${session.partnerName}, te rog să semnezi contractul "${session.title}" aici: ${signLink} · ID Contract: ${session.contractId} · Cod OTP: ${session.otpCode}`
+      : `Hello ${session.partnerName}, please sign the contract "${session.title}" here: ${signLink} · Contract ID: ${session.contractId} · OTP Code: ${session.otpCode}`;
     return `https://wa.me{encodeURIComponent(text)}`;
   };
 
@@ -437,8 +460,8 @@ export default function ContractSigner() {
       ? `Invitație semnare contract: ${session.title}`
       : `Contract signature request: ${session.title}`;
     const body = isRo
-      ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Accesează link-ul: ${signLink}\n2. Introdu codul OTP: ${session.otpCode}\n3. Desenează semnătura și descarcă Certificatul de Audit.\n\nMulțumim,\nEchipa NotarHash`
-      : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open link: ${signLink}\n2. Enter OTP code: ${session.otpCode}\n3. Draw your signature and download the Audit Certificate.\n\nThank you,\nNotarHash`;
+      ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Accesează link-ul: ${signLink}\n2. ID Contract (dacă este solicitat): ${session.contractId}\n3. Introdu codul OTP: ${session.otpCode}\n4. Desenează semnătura și descarcă Certificatul de Audit.\n\nMulțumim,\nEchipa NotarHash`
+      : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open link: ${signLink}\n2. Contract ID (if requested): ${session.contractId}\n3. Enter OTP code: ${session.otpCode}\n4. Draw your signature and download the Audit Certificate.\n\nThank you,\nNotarHash`;
     return `mailto:${encodeURIComponent(session.partnerEmail)}?subject=${encodeURIComponent(
       subject
     )}&body=${encodeURIComponent(body)}`;
@@ -452,6 +475,60 @@ export default function ContractSigner() {
           <p className="mt-4 text-base font-medium text-slate-700">
             {isRo ? 'Se încarcă sesiunea de semnare...' : 'Loading signing session...'}
           </p>
+        </div>
+      )}
+
+      {step === 'lookup' && (
+        <div className="space-y-6">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-slate-900">
+                {isRo ? 'Deschide Contractul pentru Semnare' : 'Open Contract for Signing'}
+              </h3>
+              <p className="text-sm text-slate-500">
+                {isRo
+                  ? 'Introdu ID-ul Contractului primit pe email sau WhatsApp.'
+                  : 'Enter the Contract ID received via email or WhatsApp.'}
+              </p>
+            </div>
+          </div>
+
+          {otpError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{otpError}</div>
+          )}
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              loadContractById(lookupId);
+            }}
+            className="space-y-4"
+          >
+            <div>
+              <label className="mb-1.5 block text-sm font-semibold text-slate-700">
+                {isRo ? 'ID Contract (ex: NH-2026-...)' : 'Contract ID (e.g. NH-2026-...)'}
+              </label>
+              <input
+                type="text"
+                value={lookupId}
+                onChange={(e) => setLookupId(e.target.value)}
+                placeholder="NH-..."
+                className="w-full rounded-xl border border-slate-300 px-4 py-3 font-mono text-base focus:border-emerald-500 focus:outline-none"
+                required
+              />
+            </div>
+
+            <button
+              type="submit"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+            >
+              <Search className="h-5 w-5" />
+              {isRo ? 'Deschide Documentul' : 'Open Document'}
+            </button>
+          </form>
         </div>
       )}
 
@@ -507,7 +584,8 @@ export default function ContractSigner() {
               />
             </div>
           </div>
-          <div className="grid gap-4 sm:grid-cols-2">
+
+                    <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {isRo ? 'Datele Tale (Expeditor)' : 'Your Details (Sender)'}
@@ -603,8 +681,8 @@ export default function ContractSigner() {
               </p>
               <p className="text-sm text-emerald-800">
                 {isRo
-                  ? `Trimite link-ul și codul OTP către ${session.partnerName}.`
-                  : `Send the link and OTP code to ${session.partnerName}.`}
+                  ? `Trimite link-ul, ID-ul și codul OTP către ${session.partnerName}.`
+                  : `Send the link, ID, and OTP code to ${session.partnerName}.`}
               </p>
             </div>
           </div>
@@ -618,13 +696,21 @@ export default function ContractSigner() {
                 {signLink}
               </p>
             </div>
-            <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-              <span className="text-xs font-semibold text-amber-900">
-                {isRo ? 'Cod OTP de securitate:' : 'Security OTP code:'}
-              </span>
-              <span className="font-mono text-lg font-extrabold tracking-widest text-amber-900">
-                {session.otpCode}
-              </span>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2">
+                <span className="text-xs font-semibold text-slate-600">
+                  {isRo ? 'ID Contract:' : 'Contract ID:'}
+                </span>
+                <span className="font-mono text-sm font-bold text-slate-900">{session.contractId}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+                <span className="text-xs font-semibold text-amber-900">
+                  {isRo ? 'Cod OTP:' : 'OTP Code:'}
+                </span>
+                <span className="font-mono text-base font-extrabold tracking-widest text-amber-900">
+                  {session.otpCode}
+                </span>
+              </div>
             </div>
           </div>
 
