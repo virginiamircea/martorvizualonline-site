@@ -148,11 +148,11 @@ function MainContent() {
   if (isSignRoute) {
     return (
       <div className="min-h-screen flex flex-col bg-slate-950 text-slate-900">
-        <Header />
+        <Header onLegal={setLegalModal} />
         <main className="flex-1 py-10 px-4 sm:px-6">
           <ContractSigner />
         </main>
-        <Footer onOpenLegal={setLegalModal} />
+        <Footer onLegal={setLegalModal} />
         <LegalModal kind={legalModal} onClose={() => setLegalModal(null)} />
       </div>
     );
@@ -160,7 +160,7 @@ function MainContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      <Header />
+      <Header onLegal={setLegalModal} />
       <main className="flex-1">
         <Hero />
         <Verification />
@@ -168,7 +168,7 @@ function MainContent() {
         <Pricing />
         <UseCasesAndFaq />
       </main>
-      <Footer onOpenLegal={setLegalModal} />
+      <Footer onLegal={setLegalModal} />
       <LegalModal kind={legalModal} onClose={() => setLegalModal(null)} />
     </div>
   );
