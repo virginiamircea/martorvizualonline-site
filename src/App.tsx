@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
+import ContractSigner from '@/components/ContractSigner';
 import { Verification } from '@/components/Verification';
 import Pricing from '@/components/Pricing';
 import Dashboard from '@/components/Dashboard';
@@ -82,7 +83,6 @@ function UseCasesAndFaq() {
           </div>
         </div>
 
-        {/* SECȚIUNE FAQ */}
         <div id="faq" className="mx-auto mt-16 max-w-3xl">
           <h3 className="text-center font-serif text-2xl font-bold text-navy-900">
             {isRo ? 'Întrebări Frecvente (FAQ)' : 'Frequently Asked Questions (FAQ)'}
@@ -123,7 +123,7 @@ function UseCasesAndFaq() {
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {isRo
                   ? 'Intră pe notarhash.com în secțiunea „Verifică un document”, încarcă fișierul (imaginea certificată sau documentul original) și compară amprenta SHA-256 de pe ștampilă. Dacă fișierul este 100% identic, sistemul confirmă instantaneu autenticitatea.'
-                  : 'Go to notarhash.com under "Verify a Document", upload the file (certified image or original document), and match the SHA-256 fingerprint on the stamp. If the file is 100% identical, the system instantly confirms authenticity.'}
+                  : 'Go to notarhash.com under "Verify a Document", upload the file (certified image or original document), and compare the SHA-256 fingerprint on the stamp. If the file is 100% identical, the system instantly confirms authenticity.'}
               </p>
             </details>
           </div>
@@ -133,19 +133,40 @@ function UseCasesAndFaq() {
   );
 }
 
-function NotarHashApp() {
-  const { records = [], points = 100 } = useCertificates();
-  const [legalModal, setLegalModal] = useState<ModalKind>(null);
+function MainContent() {
+  const { certificates } = useCertificates();
+  const [legalModal, setLegalModal] = useState<ModalKind | null>(null);
+
+  const isSignRoute =
+    typeof window !== 'undefined' &&
+    (window.location.pathname.startsWith('/semneaza') ||
+      window.location.pathname.startsWith('/sign') ||
+      window.location.search.includes('sign=') ||
+      window.location.search.includes('id=') ||
+      window.location.hash.includes('sign='));
+
+  if (isSignRoute) {
+    return (
+      <div className="min-h-screen flex flex-col bg-slate-950 text-slate-900">
+        <Header />
+        <main className="flex-1 py-10 px-4 sm:px-6">
+          <ContractSigner />
+        </main>
+        <Footer onOpenLegal={setLegalModal} />
+        <LegalModal kind={legalModal} onClose={() => setLegalModal(null)} />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
-      <Header onOpenLegal={setLegalModal} />
+      <Header />
       <main className="flex-1">
         <Hero />
-        <UseCasesAndFaq />
-        <Verification records={records} />
+        <Verification />
+        {certificates.length > 0 && <Dashboard />}
         <Pricing />
-        <Dashboard points={points} records={records} />
+        <UseCasesAndFaq />
       </main>
       <Footer onOpenLegal={setLegalModal} />
       <LegalModal kind={legalModal} onClose={() => setLegalModal(null)} />
@@ -153,10 +174,12 @@ function NotarHashApp() {
   );
 }
 
-export default function App() {
+export function App() {
   return (
     <LanguageProvider>
-      <NotarHashApp />
+      <MainContent />
     </LanguageProvider>
   );
 }
+
+export default App;
