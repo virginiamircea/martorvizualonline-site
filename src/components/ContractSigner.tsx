@@ -259,9 +259,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setIsSubmitting(false);
     }
   };
-// === SFARSIT 2 DIN 6 ===
 
-// === START 3A ===
   const buildAuditCertificate = async (completedSession: ContractSession) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
@@ -340,9 +338,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     if (senderImg && senderImg.width > 0) {
       ctx.drawImage(senderImg, 70, y + 10, 500, 150);
     }
-// === SFARSIT 3A ===
 
-    // === START 3B ===
     y += 235;
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 24px sans-serif';
@@ -460,9 +456,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setFinalSignedPdfUrl(null);
     }
   };
-// === SFARSIT 3B ===
 
-// === START 4 DIN 6 ===
   const handlePartnerSign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!session) return;
@@ -893,9 +887,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               </div>
             )}
           </div>
-// === SFARSIT 6A ===
 
-          // === START 6B-1 ===
           {hasReadDocument && (
             <form onSubmit={handlePartnerSign} className="space-y-5 rounded-xl border-2 border-emerald-200 bg-white p-5">
               <span className="block text-xs font-bold uppercase tracking-wider text-emerald-700">
@@ -966,9 +958,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           )}
         </div>
       )}
-// === SFARSIT 6B-1 ===
 
-      // === START 6B-2 ===
       {step === 'completed' && session && (
         <div className="space-y-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
