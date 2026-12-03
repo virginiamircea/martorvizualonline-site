@@ -1,3 +1,4 @@
+// === START APP 1 DIN 2 ===
 import { useState } from 'react';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
@@ -132,9 +133,12 @@ function UseCasesAndFaq() {
     </section>
   );
 }
+// === SFARSIT APP 1 DIN 2 ===
 
+// === START APP 2 DIN 2 ===
 function MainContent() {
-  const { certificates } = useCertificates();
+  const certState = useCertificates();
+  const certificates = certState?.certificates ?? [];
   const [legalModal, setLegalModal] = useState<ModalKind | null>(null);
 
   const isSignRoute =
@@ -183,3 +187,4 @@ export function App() {
 }
 
 export default App;
+// === SFARSIT APP 2 DIN 2 ===
