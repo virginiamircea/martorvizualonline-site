@@ -1,4 +1,3 @@
-// === START HERO 1 DIN 3 ===
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Camera,
@@ -137,9 +136,7 @@ export default function Hero() {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   };
-// === SFARSIT HERO 1 DIN 3 ===
 
-// === START HERO 2A ===
   const generateStampedCanvas = (
     img: HTMLImageElement | null,
     certId: string,
@@ -340,9 +337,7 @@ export default function Hero() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
-// === SFARSIT HERO 2B ===
 
-  // === START HERO 3A ===
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-14 text-white sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
@@ -575,4 +570,3 @@ export default function Hero() {
     </section>
   );
 }
-// === SFARSIT HERO 3B ===
