@@ -467,9 +467,10 @@ export default function ContractSigner() {
     const body = isRo
       ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Accesează link-ul: ${signLink}\n2. ID Contract (dacă este solicitat): ${session.contractId}\n3. Introdu codul OTP: ${session.otpCode}\n4. Desenează semnătura și descarcă Certificatul de Audit.\n\nMulțumim,\nEchipa NotarHash`
       : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open link: ${signLink}\n2. Contract ID (if requested): ${session.contractId}\n3. Enter OTP code: ${session.otpCode}\n4. Draw your signature and download the Audit Certificate.\n\nThank you,\nNotarHash`;
-    return `mailto:${encodeURIComponent(session.partnerEmail)}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
+        return `https://google.com{encodeURIComponent(
+      session.partnerEmail
+    )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
   };
 // === SFARSIT BUCATA 3 DIN 4 ===
 
