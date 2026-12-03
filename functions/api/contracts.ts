@@ -39,6 +39,8 @@ export const onRequestPost = async (context: { request: Request; env: Env }) => 
 
       let emailSent = false;
       if (env.RESEND_API_KEY && session.partnerEmail) {
+                const signUrl = `https://notarhash.com{session.contractId}`;
+        const emailRes = await fetch('https://resend.com', {
         const signUrl = `https://notarhash.com{session.contractId}`;
         const emailRes = await fetch('https://resend.com', {
           method: 'POST',
