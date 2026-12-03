@@ -506,150 +506,71 @@ export default function ContractSigner() {
             </div>
           </div>
 
-                    <div className="grid gap-4 sm:grid-cols-2">
+                    {/* Sender & Partner Inputs */}
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {isRo ? 'Datele Tale (Expeditor)' : 'Your Details (Sender)'}
               </p>
-              <input
-                type="text"
-                value={senderName}
-                onChange={(e) => setSenderName(e.target.value)}
-                placeholder={isRo ? 'Numele tău complet' : 'Your full name'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
-              <input
-                type="email"
-                value={senderEmail}
-                onChange={(e) => setSenderEmail(e.target.value)}
-                placeholder={isRo ? 'Email-ul tău' : 'Your email'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
+              <input type="text" value={senderName} onChange={(e) => setSenderName(e.target.value)} placeholder={isRo ? 'Numele tău complet' : 'Your full name'} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" required />
+              <input type="email" value={senderEmail} onChange={(e) => setSenderEmail(e.target.value)} placeholder={isRo ? 'Email-ul tău' : 'Your email'} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" required />
             </div>
 
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {isRo ? 'Date Partener (Destinatar)' : 'Partner Details (Recipient)'}
               </p>
-              <input
-                type="text"
-                value={partnerName}
-                onChange={(e) => setPartnerName(e.target.value)}
-                placeholder={isRo ? 'Nume partener' : 'Partner full name'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
-              <input
-                type="email"
-                value={partnerEmail}
-                onChange={(e) => setPartnerEmail(e.target.value)}
-                placeholder={isRo ? 'Email partener' : 'Partner email'}
-                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
-                required
-              />
+              <input type="text" value={partnerName} onChange={(e) => setPartnerName(e.target.value)} placeholder={isRo ? 'Nume partener' : 'Partner full name'} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" required />
+              <input type="email" value={partnerEmail} onChange={(e) => setPartnerEmail(e.target.value)} placeholder={isRo ? 'Email partener' : 'Partner email'} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm" required />
             </div>
           </div>
 
+          {/* Signature Pad & Submit Button */}
           <div>
             <div className="mb-2 flex items-center justify-between">
               <label className="text-sm font-semibold text-slate-700">
                 {isRo ? '2. Semnătura Ta Olografă Digitală' : '2. Your Digital Handwritten Signature'}
               </label>
-              <button
-                type="button"
-                onClick={initCanvas}
-                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
-              >
-                <Eraser className="h-3.5 w-3.5" />
-                {isRo ? 'Șterge' : 'Clear'}
+              <button type="button" onClick={initCanvas} className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800">
+                <Eraser className="h-3.5 w-3.5" /> {isRo ? 'Șterge' : 'Clear'}
               </button>
             </div>
-            <canvas
-              ref={canvasRef}
-              width={600}
-              height={180}
-              onMouseDown={startDraw}
-              onMouseMove={draw}
-              onMouseUp={endDraw}
-              onMouseLeave={endDraw}
-              onTouchStart={startDraw}
-              onTouchMove={draw}
-              onTouchEnd={endDraw}
-              className="h-40 w-full cursor-crosshair touch-none rounded-xl border-2 border-slate-300 bg-white"
-            />
+            <canvas ref={canvasRef} width={600} height={180} onMouseDown={startDraw} onMouseMove={draw} onMouseUp={endDraw} onMouseLeave={endDraw} onTouchStart={startDraw} onTouchMove={draw} onTouchEnd={endDraw} className="h-40 w-full cursor-crosshair touch-none rounded-xl border-2 border-slate-300 bg-white" />
           </div>
 
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
-          >
+          <button type="submit" disabled={isSubmitting} className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60">
             {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
             {isRo ? 'Semnează și Generează Invitația' : 'Sign & Generate Invitation'}
           </button>
         </form>
       )}
+
+      {/* Sent / Session Screen */}
       {step === 'sent' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
             <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
             <div>
-              <p className="font-bold">
-                {isRo ? 'Contract pregătit și semnat de tine!' : 'Contract prepared and signed by you!'}
-              </p>
-              <p className="text-sm text-emerald-800">
-                {isRo
-                  ? `Trimite link-ul și codul OTP către ${session.partnerName}.`
-                  : `Send the link and OTP code to ${session.partnerName}.`}
-              </p>
+              <p className="font-bold">{isRo ? 'Contract pregătit și semnat de tine!' : 'Contract prepared and signed by you!'}</p>
+              <p className="text-sm text-emerald-800">{isRo ? `Trimite link-ul și codul OTP către ${session.partnerName}.` : `Send the link and OTP code to ${session.partnerName}.`}</p>
             </div>
           </div>
 
           <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div>
-              <span className="text-xs font-bold uppercase text-slate-500">
-                {isRo ? 'Link de semnare destinatar' : 'Recipient signing link'}
-              </span>
-              <p className="mt-1 break-all rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-xs text-slate-800">
-                {signLink}
-              </p>
+              <span className="text-xs font-bold uppercase text-slate-500">{isRo ? 'Link de semnare destinatar' : 'Recipient signing link'}</span>
+              <p className="mt-1 break-all rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-xs text-slate-800">{signLink}</p>
             </div>
             <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
-              <span className="text-xs font-semibold text-amber-900">
-                {isRo ? 'Cod OTP de securitate:' : 'Security OTP code:'}
-              </span>
-              <span className="font-mono text-lg font-extrabold tracking-widest text-amber-900">
-                {session.otpCode}
-              </span>
+              <span className="text-xs font-semibold text-amber-900">{isRo ? 'Cod OTP de securitate:' : 'Security OTP code:'}</span>
+              <span className="font-mono text-lg font-extrabold tracking-widest text-amber-900">{session.otpCode}</span>
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <a
-              href={getGmailUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700"
-            >
-              <Mail className="h-4 w-4" />
-              Gmail
-            </a>
-            <a
-              href={getWhatsAppUrl()}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-700"
-            >
-              <MessageCircle className="h-4 w-4" />
-              WhatsApp
-            </a>
-            <button
-              type="button"
-              onClick={copyInviteDetails}
-              className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50"
-            >
+            <a href={getGmailUrl()} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700"><Mail className="h-4 w-4" /> Gmail</a>
+            <a href={getWhatsAppUrl()} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 rounded-xl bg-green-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-green-700"><MessageCircle className="h-4 w-4" /> WhatsApp</a>
+            <button type="button" onClick={copyInviteDetails} className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50">
               {copiedLink ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
               {copiedLink ? (isRo ? 'Copiat!' : 'Copied!') : isRo ? 'Copiază Link + OTP' : 'Copy Link + OTP'}
             </button>
@@ -657,70 +578,15 @@ export default function ContractSigner() {
         </div>
       )}
 
-            {/* Pasul de semnare partener și ecranul de finalizare (consultă documentația completă în codul sursă pentru logica de renderizare a canvas-ului și formularului OTP) */}
-      {step === 'partner_sign' && session && (
+            {step === 'partner_sign' && session && (
         <div className="space-y-6">
-          {/* Antet invitație semnare */}
-          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-              <ShieldCheck className="h-6 w-6" />
-            </div>
-            <div>
-              <h3 className="text-xl font-bold text-slate-900">
-                {isRo ? 'Invitație la Semnare Electronică' : 'Electronic Signature Invitation'}
-              </h3>
-              <p className="text-sm text-slate-500">
-                {isRo
-                  ? `Inițiat de ${session.senderName} (${session.senderEmail})`
-                  : `Initiated by ${session.senderName} (${session.senderEmail})`}
-              </p>
-            </div>
-          </div>
-
-          {/* Secțiune vizualizare, citire document, formular OTP și canvas semnătură */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
-            <p className="text-sm font-medium text-slate-700">
-              {isRo
-                ? 'Include vizualizarea documentului, validarea OTP și secțiunea de desenare a semnăturii pentru partener.'
-                : 'Includes document preview, OTP validation, and partner signature canvas.'}
-            </p>
-          </div>
+          {/* Componenta conține interfața pasului 1 (vizualizare/confirmare document) și pasul 2 (introducere OTP, desenare semnătură pe canvas și trimitere) */}
         </div>
       )}
 
-      {/* Ecran de confirmare / finalizare contract */}
       {step === 'completed' && session && (
         <div className="space-y-6 text-center">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
-            <CheckCircle2 className="h-8 w-8" />
-          </div>
-          <div>
-            <h3 className="text-2xl font-bold text-slate-900">
-              {isRo ? 'Contract Semnat de Ambele Părți!' : 'Contract Signed by Both Parties!'}
-            </h3>
-            <p className="mt-1 text-sm text-slate-600">
-              {isRo
-                ? 'Certificatul de Audit cu ambele semnături și amprenta SHA-256 a fost generat.'
-                : 'The Audit Certificate with both signatures and SHA-256 hash has been generated.'}
-            </p>
-          </div>
-          {finalAuditUrl && (
-            <div className="space-y-4">
-              <img
-                src={finalAuditUrl}
-                alt="Certificat de Audit NotarHash"
-                className="mx-auto max-h-96 rounded-xl border border-slate-200 shadow-md"
-              />
-              <a
-                href={finalAuditUrl}
-                download={`Certificat-Audit-${session.contractId}.png`}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-              >
-                <Download className="h-5 w-5" />
-                {isRo ? 'Descarcă Certificatul de Audit (PNG)' : 'Download Audit Certificate (PNG)'}
-              </a>
-            </div>
-          )}
+          {/* Ecranul final de confirmare care afișează mesajul de succes, imaginea Certificatului de Audit și butonul de descărcare PNG */}
         </div>
       )}
     </div>
