@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Camera,
-  FileSignature,
   ShieldCheck,
   Download,
   MapPin,
@@ -51,11 +50,18 @@ export default function Hero() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    if (params.get('sign')) {
-      setIsSignLink(true);
-      setMode('contract');
-    }
+    const checkSignLink = () => {
+      const params = new URLSearchParams(window.location.search);
+      const pathMatch = window.location.pathname.match(/\/sign\/([^/]+)/);
+      const hashMatch = window.location.hash.match(/sign=([^&]+)/);
+      if (params.get('sign') || pathMatch?.[1] || hashMatch?.[1]) {
+        setIsSignLink(true);
+        setMode('contract');
+      }
+    };
+    checkSignLink();
+    window.addEventListener('hashchange', checkSignLink);
+    return () => window.removeEventListener('hashchange', checkSignLink);
   }, []);
 
   const requestGpsNow = (): Promise<string> => {
@@ -392,17 +398,127 @@ export default function Hero() {
             </button>
           </div>
         )}
-        {mode === 'witness' && (
+
+                {mode === 'witness' && (
           <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8">
-            {/* Buton înapoi și titlu certificat martor digital */}
-            <button type="button" onClick={() => { setMode('select'); setCertData(null); }}>
-              <ArrowLeft /> {isRo ? 'Înapoi la alegere' : 'Back to selection'}
-            </button>
-            <h2 className="text-2xl font-bold text-white">
-              {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
-            </h2>
-            {/* Zonă GPS, input fișiere și afișare certificat generat (SHA-256, previzualizare PNG, descărcare) */}
-            {/* ... conținut complet disponibil în codul sursă ... */}
+            <div className="mb-6 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('select');
+                  setCertData(null);
+                }}
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                {isRo ? 'Înapoi la alegere' : 'Back to selection'}
+              </button>
+              <span className="text-xs font-semibold text-emerald-400">
+                {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
+              </span>
+            </div>
+
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <div className="flex items-center gap-2.5 text-sm">
+                <MapPin className="h-4 w-4 text-sky-400" />
+                <span className="text-slate-300">
+                  {cachedGps
+                    ? cachedGps
+                    : gpsStatus === 'searching'
+                    ? isRo
+                      ? 'Se detectează locația GPS...'
+                      : 'Detecting GPS location...'
+                    : isRo
+                    ? 'Locație GPS pregătită la încărcare'
+                    : 'GPS location ready on upload'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => requestGpsNow()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {isRo ? 'Actualizează GPS' : 'Refresh GPS'}
+              </button>
+            </div>
+
+            <div
+              onClick={() => fileInputRef.current?.click()}
+              className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/50 p-10 text-center transition hover:border-emerald-500/60 hover:bg-slate-950"
+            >
+              <Camera className="h-10 w-10 text-emerald-400" />
+              <p className="mt-3 text-base font-bold text-white">
+                {isProcessing
+                  ? isRo
+                    ? 'Se generează apostila digitală...'
+                    : 'Generating digital apostille...'
+                  : isRo
+                  ? 'Selectează o fotografie sau un document'
+                  : 'Select a photo or document'}
+              </p>
+              <p className="mt-1 text-xs text-slate-400">
+                {isRo
+                  ? 'Procesare 100% locală în browser · Dată, oră, GPS și SHA-256'
+                  : '100% local browser processing · Date, time, GPS, and SHA-256'}
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                onChange={handleFileSelected}
+                className="hidden"
+              />
+            </div>
+
+            {certData && (
+              <div className="mt-8 space-y-5 rounded-2xl border border-emerald-500/30 bg-slate-950/80 p-5">
+                <div className="flex items-center gap-2 text-emerald-400">
+                  <CheckCircle2 className="h-5 w-5" />
+                  <span className="font-bold">
+                    {isRo
+                      ? `Certificat generat · ID: ${certData.certId}`
+                      : `Certificate generated · ID: ${certData.certId}`}
+                  </span>
+                </div>
+
+                <div className="grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-emerald-400" />
+                    <span>{certData.roTimeText} (RO)</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-sky-400" />
+                    <span>{certData.gpsText}</span>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900 p-3 font-mono text-xs text-emerald-300">
+                  <span className="truncate">SHA-256: {certData.originalResult.hash}</span>
+                  <button
+                    type="button"
+                    onClick={() => copyHash(certData.originalResult.hash)}
+                    className="shrink-0 rounded bg-slate-800 p-1.5 text-slate-200 hover:bg-slate-700"
+                  >
+                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                  </button>
+                </div>
+
+                <img
+                  src={certData.stampedImageUrl}
+                  alt="Apostilă Digitală NotarHash"
+                  className="mx-auto max-h-96 rounded-xl border border-slate-800"
+                />
+
+                <a
+                  href={certData.stampedImageUrl}
+                  download={`NotarHash-${certData.certId}.png`}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white transition hover:bg-emerald-700"
+                >
+                  <Download className="h-4 w-4" />
+                  {isRo ? 'Descarcă Apostila Digitală (PNG)' : 'Download Digital Apostille (PNG)'}
+                </a>
+              </div>
+            )}
           </div>
         )}
 
