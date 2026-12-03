@@ -1,4 +1,4 @@
-// === START BUCATA 1 DIN 4 ===
+// === START CONTRACT 1 DIN 5 ===
 import React, { useState, useRef, useEffect } from 'react';
 import {
   FileSignature,
@@ -44,13 +44,14 @@ interface ContractSession {
   partnerSignatureDataUrl?: string;
 }
 
-export default function ContractSigner() {
+export default function ContractSigner({ initialMode = 'create' }: { initialMode?: 'create' | 'lookup' }) {
   const { lang } = useLanguage();
   const isRo = lang === 'ro';
 
   const isSemneazaPath =
-    typeof window !== 'undefined' &&
-    (window.location.pathname.startsWith('/semneaza') || window.location.pathname.startsWith('/sign'));
+    initialMode === 'lookup' ||
+    (typeof window !== 'undefined' &&
+      (window.location.pathname.startsWith('/semneaza') || window.location.pathname.startsWith('/sign')));
 
   const [step, setStep] = useState<'loading' | 'lookup' | 'create' | 'sent' | 'partner_sign' | 'completed'>(
     isSemneazaPath ? 'lookup' : 'create'
@@ -121,10 +122,10 @@ export default function ContractSigner() {
     } else if (isSemneazaPath) {
       setStep('lookup');
     }
-  }, []);
-// === SFARSIT BUCATA 1 DIN 4 ===
+  }, [initialMode]);
+// === SFARSIT CONTRACT 1 DIN 5 ===
 
-// === START BUCATA 2 DIN 4 ===
+// === START CONTRACT 2 DIN 5 ===
   const initCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -254,9 +255,9 @@ export default function ContractSigner() {
       setIsSubmitting(false);
     }
   };
-// === SFARSIT BUCATA 2 DIN 4 ===
+// === SFARSIT CONTRACT 2 DIN 5 ===
 
-// === START BUCATA 3 DIN 4 ===
+// === START CONTRACT 3 DIN 5 ===
   const buildAuditCertificate = async (completedSession: ContractSession) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
@@ -383,7 +384,7 @@ export default function ContractSigner() {
       y + 76
     );
     ctx.fillText(
-      `Verificabil online la: https://notarhash.com{completedSession.contractId}`,
+      `Verificabil online la: https://notarhash.com (ID Contract: ${completedSession.contractId})`,
       85,
       y + 104
     );
@@ -444,8 +445,8 @@ export default function ContractSigner() {
   const copyInviteDetails = () => {
     if (!session) return;
     const text = isRo
-      ? `Bună ${session.partnerName},\n\nTe rog să semnezi documentul "${session.title}" pe NotarHash:\nLink: ${signLink}\nID Contract: ${session.contractId}\nCod OTP de securitate: ${session.otpCode}`
-      : `Hello ${session.partnerName},\n\nPlease sign the document "${session.title}" on NotarHash:\nLink: ${signLink}\nContract ID: ${session.contractId}\nSecurity OTP Code: ${session.otpCode}`;
+      ? `Bună ${session.partnerName},\n\nTe rog să semnezi documentul "${session.title}" pe NotarHash:\n1. Intră pe https://notarhash.com\n2. Apasă "Am primit un Contract de Semnat (Introdu ID)"\n3. ID Contract: ${session.contractId}\n4. Cod OTP de securitate: ${session.otpCode}`
+      : `Hello ${session.partnerName},\n\nPlease sign the document "${session.title}" on NotarHash:\n1. Open https://notarhash.com\n2. Click "Received a Contract to Sign (Enter ID)"\n3. Contract ID: ${session.contractId}\n4. Security OTP Code: ${session.otpCode}`;
     navigator.clipboard.writeText(text);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -454,8 +455,8 @@ export default function ContractSigner() {
   const getWhatsAppUrl = () => {
     if (!session) return '#';
     const text = isRo
-      ? `Bună ${session.partnerName}, te rog să semnezi contractul "${session.title}" aici: ${signLink} · ID Contract: ${session.contractId} · Cod OTP: ${session.otpCode}`
-      : `Hello ${session.partnerName}, please sign the contract "${session.title}" here: ${signLink} · Contract ID: ${session.contractId} · OTP Code: ${session.otpCode}`;
+      ? `Bună ${session.partnerName}, intră pe https://notarhash.com -> apasă "Am primit un Contract de Semnat (Introdu ID)" -> ID Contract: ${session.contractId} · Cod OTP: ${session.otpCode}`
+      : `Hello ${session.partnerName}, open https://notarhash.com -> click "Received a Contract to Sign (Enter ID)" -> Contract ID: ${session.contractId} · OTP Code: ${session.otpCode}`;
     return `https://wa.me{encodeURIComponent(text)}`;
   };
 
@@ -465,16 +466,15 @@ export default function ContractSigner() {
       ? `Invitație semnare contract: ${session.title}`
       : `Contract signature request: ${session.title}`;
     const body = isRo
-      ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Accesează link-ul: ${signLink}\n2. ID Contract (dacă este solicitat): ${session.contractId}\n3. Introdu codul OTP: ${session.otpCode}\n4. Desenează semnătura și descarcă Certificatul de Audit.\n\nMulțumim,\nEchipa NotarHash`
-      : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open link: ${signLink}\n2. Contract ID (if requested): ${session.contractId}\n3. Enter OTP code: ${session.otpCode}\n4. Draw your signature and download the Audit Certificate.\n\nThank you,\nNotarHash`;
-        return `https://google.com{encodeURIComponent(
+      ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Intră pe https://notarhash.com\n2. Apasă butonul "Am primit un Contract de Semnat (Introdu ID)"\n3. Introdu ID Contract: ${session.contractId}\n4. Introdu codul OTP: ${session.otpCode}\n5. Desenează semnătura și descarcă Certificatul de Audit.\n\nMulțumim,\nEchipa NotarHash`
+      : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open https://notarhash.com\n2. Click "Received a Contract to Sign (Enter ID)"\n3. Enter Contract ID: ${session.contractId}\n4. Enter OTP code: ${session.otpCode}\n5. Draw your signature and download the Audit Certificate.\n\nThank you,\nNotarHash`;
+    return `https://google.com{encodeURIComponent(
       session.partnerEmail
     )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
   };
-// === SFARSIT BUCATA 3 DIN 4 ===
+// === SFARSIT CONTRACT 3 DIN 5 ===
 
-// === START BUCATA 4A ===
+// === START CONTRACT 4 DIN 5 ===
   return (
     <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-xl sm:p-8">
       {step === 'loading' && (
@@ -678,9 +678,9 @@ export default function ContractSigner() {
           </button>
         </form>
       )}
-// === SFARSIT BUCATA 4A ===
+// === SFARSIT CONTRACT 4 DIN 5 ===
 
-      // === START BUCATA 4B ===
+      // === START CONTRACT 5A ===
       {step === 'sent' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
@@ -691,29 +691,21 @@ export default function ContractSigner() {
               </p>
               <p className="text-sm text-emerald-800">
                 {isRo
-                  ? `Trimite link-ul, ID-ul și codul OTP către ${session.partnerName}.`
-                  : `Send the link, ID, and OTP code to ${session.partnerName}.`}
+                  ? `Trimite ID-ul Contractului și codul OTP către ${session.partnerName}.`
+                  : `Send the Contract ID and OTP code to ${session.partnerName}.`}
               </p>
             </div>
           </div>
 
           <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
-            <div>
-              <span className="text-xs font-bold uppercase text-slate-500">
-                {isRo ? 'Link de semnare destinatar' : 'Recipient signing link'}
-              </span>
-              <p className="mt-1 break-all rounded-lg border border-slate-200 bg-white p-2.5 font-mono text-xs text-slate-800">
-                {signLink}
-              </p>
-            </div>
             <div className="grid gap-2 sm:grid-cols-2">
-              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5">
                 <span className="text-xs font-semibold text-slate-600">
                   {isRo ? 'ID Contract:' : 'Contract ID:'}
                 </span>
                 <span className="font-mono text-sm font-bold text-slate-900">{session.contractId}</span>
               </div>
-              <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+              <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
                 <span className="text-xs font-semibold text-amber-900">
                   {isRo ? 'Cod OTP:' : 'OTP Code:'}
                 </span>
@@ -725,13 +717,14 @@ export default function ContractSigner() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-3">
-            <a
-              href={getGmailUrl()}
+            <button
+              type="button"
+              onClick={() => window.open(getGmailUrl(), '_blank', 'noopener,noreferrer')}
               className="flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white transition hover:bg-red-700"
             >
               <Mail className="h-4 w-4" />
-              Email
-            </a>
+              Gmail
+            </button>
             <a
               href={getWhatsAppUrl()}
               target="_blank"
@@ -747,7 +740,7 @@ export default function ContractSigner() {
               className="flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50"
             >
               {copiedLink ? <Check className="h-4 w-4 text-emerald-600" /> : <Copy className="h-4 w-4" />}
-              {copiedLink ? (isRo ? 'Copiat!' : 'Copied!') : isRo ? 'Copiază Link + OTP' : 'Copy Link + OTP'}
+              {copiedLink ? (isRo ? 'Copiat!' : 'Copied!') : isRo ? 'Copiază ID + OTP' : 'Copy ID + OTP'}
             </button>
           </div>
         </div>
@@ -828,7 +821,9 @@ export default function ContractSigner() {
               </div>
             )}
           </div>
+// === SFARSIT CONTRACT 5A ===
 
+    // === START CONTRACT 5B ===
           {hasReadDocument && (
             <form onSubmit={handlePartnerSign} className="space-y-5 rounded-xl border-2 border-emerald-200 bg-white p-5">
               <span className="block text-xs font-bold uppercase tracking-wider text-emerald-700">
@@ -937,3 +932,5 @@ export default function ContractSigner() {
     </div>
   );
 }
+// === SFARSIT CONTRACT 5B ===
+      
