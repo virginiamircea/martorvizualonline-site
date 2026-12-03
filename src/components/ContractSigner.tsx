@@ -68,7 +68,9 @@ export default function ContractSigner() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const signId = params.get('sign');
+    const pathMatch = window.location.pathname.match(/\/sign\/([^/]+)/);
+    const hashMatch = window.location.hash.match(/sign=([^&]+)/);
+    const signId = params.get('sign') || pathMatch?.[1] || hashMatch?.[1];
     if (!signId) return;
 
     setStep('loading');
@@ -505,8 +507,7 @@ export default function ContractSigner() {
               />
             </div>
           </div>
-
-                    <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {isRo ? 'Datele Tale (Expeditor)' : 'Your Details (Sender)'}
