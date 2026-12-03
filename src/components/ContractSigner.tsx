@@ -324,4 +324,227 @@ export default function ContractSigner() {
     );
     y += 34;
     ctx.fillStyle = '#047857';
-    ctx.font = 'bold 19px sans-serif';
+
+    ctx.fillText(`Autentificare: Cod OTP verificat (${completedSession.otpCode})`, 60, y);
+
+    y += 24;
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(60, y, 520, 170);
+    if (partnerImg && partnerImg.width > 0) {
+      ctx.drawImage(partnerImg, 70, y + 10, 500, 150);
+    }
+
+    y += 235;
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(60, y, canvas.width - 120, 130);
+    ctx.strokeStyle = '#cbd5e1';
+    ctx.strokeRect(60, y, canvas.width - 120, 130);
+
+    ctx.fillStyle = '#0f172a';
+    ctx.font = 'bold 18px sans-serif';
+    ctx.fillText('VERIFICARE ȘI INTEGRITATE CRIPTOGRAFICĂ', 85, y + 42);
+    ctx.fillStyle = '#475569';
+    ctx.font = '16px sans-serif';
+    ctx.fillText(
+      'Acest certificat atestă acordul electronic al părților asupra documentului identificat prin hash SHA-256.',
+      85,
+      y + 76
+    );
+    ctx.fillText(
+      `Verificabil online la: https://notarhash.com{completedSession.contractId}`,
+      85,
+      y + 104
+    );
+
+    setFinalAuditUrl(canvas.toDataURL('image/png'));
+  };
+
+  const handlePartnerSign = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!session) return;
+    setOtpError('');
+
+    if (!otpInput.trim()) {
+      setOtpError(isRo ? 'Introdu codul OTP primit de la expeditor.' : 'Please enter the OTP code.');
+      return;
+    }
+
+    if (!hasDrawnRef.current) {
+      setOtpError(isRo ? 'Te rugăm să desenezi semnătura în caseta albă.' : 'Please draw your signature first.');
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const partnerSig = canvasRef.current!.toDataURL('image/png');
+      const res = await fetch('/api/contracts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'sign',
+          contractId: session.contractId,
+          otpCode: otpInput.trim(),
+          partnerSignatureDataUrl: partnerSig,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok || !data?.ok) {
+        setOtpError(data?.error || (isRo ? 'Cod OTP invalid sau eroare la semnare.' : 'Invalid OTP or signing error.'));
+        return;
+      }
+
+      const updatedSession: ContractSession = data.session || {
+        ...session,
+        partnerSignedAt: new Date().toISOString(),
+        partnerSignatureDataUrl: partnerSig,
+      };
+      setSession(updatedSession);
+      await buildAuditCertificate(updatedSession);
+      setStep('completed');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const signLink = session ? `https://notarhash.com{session.contractId}` : '';
+
+  const copyInviteDetails = () => {
+    if (!session) return;
+    const text = isRo
+      ? `Bună ${session.partnerName},\n\nTe rog să semnezi documentul "${session.title}" pe NotarHash:\nLink: ${signLink}\nCod OTP de securitate: ${session.otpCode}`
+      : `Hello ${session.partnerName},\n\nPlease sign the document "${session.title}" on NotarHash:\nLink: ${signLink}\nSecurity OTP Code: ${session.otpCode}`;
+    navigator.clipboard.writeText(text);
+    setCopiedLink(true);
+    setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const getWhatsAppUrl = () => {
+    if (!session) return '#';
+    const text = isRo
+      ? `Bună ${session.partnerName}, te rog să semnezi contractul "${session.title}" aici: ${signLink} · Cod OTP: ${session.otpCode}`
+      : `Hello ${session.partnerName}, please sign the contract "${session.title}" here: ${signLink} · OTP Code: ${session.otpCode}`;
+    return `https://wa.me{encodeURIComponent(text)}`;
+  };
+
+  const getGmailUrl = () => {
+    if (!session) return '#';
+    const subject = isRo
+      ? `Invitație semnare contract: ${session.title}`
+      : `Contract signature request: ${session.title}`;
+    const body = isRo
+      ? `Bună ${session.partnerName},\n\n${session.senderName} te invită să semnezi electronic documentul "${session.title}".\n\n1. Accesează link-ul: ${signLink}\n2. Introdu codul OTP: ${session.otpCode}\n3. Desenează semnătura și descarcă Certificatul de Audit.\n\nMulțumim,\nEchipa NotarHash`
+      : `Hello ${session.partnerName},\n\n${session.senderName} invited you to sign "${session.title}".\n\n1. Open link: ${signLink}\n2. Enter OTP code: ${session.otpCode}\n3. Draw your signature and download the Audit Certificate.\n\nThank you,\nNotarHash`;
+    return `https://google.com{encodeURIComponent(
+      session.partnerEmail
+    )}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+  };
+
+  return (
+    <div className="mx-auto max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xl sm:p-8">
+      {step === 'loading' && (
+        <div className="flex flex-col items-center justify-center py-16 text-center">
+          <Loader2 className="h-10 w-10 animate-spin text-emerald-600" />
+          <p className="mt-4 text-base font-medium text-slate-700">
+            {isRo ? 'Se încarcă sesiunea de semnare...' : 'Loading signing session...'}
+          </p>
+        </div>
+      )}
+
+      {step === 'create' && (
+        <form onSubmit={handleCreateAndSend} className="space-y-6">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <FileSignature className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-slate-900">
+                {isRo ? 'Semnare Contract în 2 Părți (eIDAS)' : '2-Party Contract Signing (eIDAS)'}
+              </h3>
+              <p className="text-sm text-slate-500">
+                {isRo
+                  ? 'Încarcă documentul, semnează și trimite link-ul securizat cu OTP partenerului.'
+                  : 'Upload document, sign, and send a secure OTP link to your partner.'}
+              </p>
+            </div>
+          </div>
+
+          {otpError && (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">{otpError}</div>
+          )}
+
+          <div className="space-y-4">
+            <div>
+              <label className="mb-2 block text-sm font-semibold text-slate-700">
+                {isRo ? '1. Încarcă Documentul (PDF, imagine, max 10 MB)' : '1. Upload Document (PDF, image, max 10 MB)'}
+              </label>
+              <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-emerald-500 hover:bg-emerald-50/40">
+                <Upload className="h-7 w-7 text-emerald-600" />
+                <span className="mt-2 text-sm font-medium text-slate-700">
+                  {fileResult ? fileResult.fileName : isRo ? 'Selectează fișierul contractului' : 'Select contract file'}
+                </span>
+                {fileResult && (
+                  <span className="mt-1 font-mono text-xs text-emerald-700">
+                    SHA-256: {fileResult.hash.slice(0, 20)}... ({formatFileSize(fileResult.fileSize, lang)})
+                  </span>
+                )}
+                <input type="file" onChange={handleContractFile} className="hidden" required />
+              </label>
+              <label className="mt-3 mb-1.5 block text-sm font-semibold text-slate-700">
+                {isRo ? 'Titlu Contract' : 'Contract Title'}
+              </label>
+              <input
+                type="text"
+                value={contractTitle}
+                onChange={(e) => setContractTitle(e.target.value)}
+                placeholder={isRo ? 'Ex: Contract Prestări Servicii #12' : 'e.g. Service Agreement #12'}
+                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:border-emerald-500 focus:outline-none"
+                required
+              />
+            </div>
+          </div>
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                {isRo ? 'Datele Tale (Expeditor)' : 'Your Details (Sender)'}
+              </p>
+              <input
+                type="text"
+                value={senderName}
+                onChange={(e) => setSenderName(e.target.value)}
+                placeholder={isRo ? 'Numele tău complet' : 'Your full name'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+              <input
+                type="email"
+                value={senderEmail}
+                onChange={(e) => setSenderEmail(e.target.value)}
+                placeholder={isRo ? 'Email-ul tău' : 'Your email'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+            </div>
+
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                {isRo ? 'Date Partener (Destinatar)' : 'Partner Details (Recipient)'}
+              </p>
+              <input
+                type="text"
+                value={partnerName}
+                onChange={(e) => setPartnerName(e.target.value)}
+                placeholder={isRo ? 'Nume partener' : 'Partner full name'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+              <input
+                type="email"
+                value={partnerEmail}
+                onChange={(e) => setPartnerEmail(e.target.value)}
+                placeholder={isRo ? 'Email partener' : 'Partner email'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
