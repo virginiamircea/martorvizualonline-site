@@ -1,3 +1,4 @@
+// === START HERO 1 DIN 3 ===
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Camera,
@@ -11,6 +12,7 @@ import {
   Check,
   Mail,
   RefreshCw,
+  FileSignature,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { useCertificates } from '@/lib/db';
@@ -23,7 +25,7 @@ import {
   type HashResult,
 } from '@/lib/hash';
 
-type ActiveMode = 'select' | 'witness' | 'contract';
+type ActiveMode = 'select' | 'witness' | 'contract' | 'contract_lookup';
 
 interface CertData {
   certId: string;
@@ -52,11 +54,11 @@ export default function Hero() {
   useEffect(() => {
     const checkSignLink = () => {
       const params = new URLSearchParams(window.location.search);
-      const pathMatch = window.location.pathname.match(/\/sign\/([^/]+)/);
-      const hashMatch = window.location.hash.match(/sign=([^&]+)/);
-      if (params.get('sign') || pathMatch?.[1] || hashMatch?.[1]) {
+      const pathMatch = window.location.pathname.match(/\/(?:semneaza|sign)\/([^/]+)/);
+      const hashMatch = window.location.hash.match(/(?:sign|id)=([^&]+)/);
+      if (params.get('sign') || params.get('id') || pathMatch?.[1] || hashMatch?.[1]) {
         setIsSignLink(true);
-        setMode('contract');
+        setMode('contract_lookup');
       }
     };
     checkSignLink();
@@ -135,7 +137,9 @@ export default function Hero() {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('');
   };
+// === SFARSIT HERO 1 DIN 3 ===
 
+// === START HERO 2A ===
   const generateStampedCanvas = (
     img: HTMLImageElement | null,
     certId: string,
@@ -218,7 +222,9 @@ export default function Hero() {
       ctx.fillStyle = '#34d399';
       ctx.font = 'bold 16px monospace';
       ctx.fillText(`SHA-256: ${origResult.hash}`, padX, curY);
+// === SFARSIT HERO 2A ===
 
+     // === START HERO 2B ===
       if (!img) {
         curY += 54;
         ctx.fillStyle = '#e2e8f0';
@@ -334,7 +340,9 @@ export default function Hero() {
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
+// === SFARSIT HERO 2B ===
 
+  // === START HERO 3A ===
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-14 text-white sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
@@ -396,10 +404,32 @@ export default function Hero() {
                   : 'Sign a PDF document and send it to your partner for secure OTP signature.'}
               </p>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setMode('contract_lookup')}
+              className="group flex flex-col items-start rounded-2xl border border-emerald-500/40 bg-emerald-950/30 p-7 text-left transition hover:border-emerald-400 hover:bg-emerald-950/50 sm:col-span-2"
+            >
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+                  <FileSignature className="h-5 w-5" />
+                </div>
+                <h2 className="text-xl font-bold text-emerald-300">
+                  {isRo ? 'Am primit un Contract de Semnat (Introdu ID)' : 'Received a Contract to Sign (Enter ID)'}
+                </h2>
+              </div>
+              <p className="mt-2 text-sm text-slate-300">
+                {isRo
+                  ? 'Ai primit un ID de Contract și un cod OTP pe email sau WhatsApp? Apasă aici pentru a deschide și semna documentul.'
+                  : 'Received a Contract ID and OTP code by email or WhatsApp? Click here to open and sign the document.'}
+              </p>
+            </button>
           </div>
         )}
+// === SFARSIT HERO 3A ===
 
-                {mode === 'witness' && (
+        // === START HERO 3B ===
+        {mode === 'witness' && (
           <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8">
             <div className="mb-6 flex items-center justify-between">
               <button
@@ -503,12 +533,6 @@ export default function Hero() {
                   </button>
                 </div>
 
-                <img
-                  src={certData.stampedImageUrl}
-                  alt="Apostilă Digitală NotarHash"
-                  className="mx-auto max-h-96 rounded-xl border border-slate-800"
-                />
-
                 <a
                   href={certData.stampedImageUrl}
                   download={`NotarHash-${certData.certId}.png`}
@@ -522,7 +546,7 @@ export default function Hero() {
           </div>
         )}
 
-        {mode === 'contract' && (
+        {(mode === 'contract' || mode === 'contract_lookup') && (
           <div className="mx-auto max-w-4xl">
             {!isSignLink && (
               <div className="mb-6 flex items-center justify-between">
@@ -535,15 +559,22 @@ export default function Hero() {
                   {isRo ? 'Înapoi la alegere' : 'Back to selection'}
                 </button>
                 <span className="text-sm font-semibold text-emerald-400">
-                  {isRo ? 'Semnare Contracte Comerciale pe Email' : 'Commercial Contract Signing by Email'}
+                  {mode === 'contract_lookup'
+                    ? isRo
+                      ? 'Semnare Contract Primit'
+                      : 'Sign Received Contract'
+                    : isRo
+                    ? 'Semnare Contracte Comerciale pe Email'
+                    : 'Commercial Contract Signing by Email'}
                 </span>
               </div>
             )}
 
-            <ContractSigner />
+            <ContractSigner initialMode={mode === 'contract_lookup' ? 'lookup' : 'create'} />
           </div>
         )}
       </div>
     </section>
   );
 }
+// === SFARSIT HERO 3B ===
