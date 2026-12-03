@@ -887,6 +887,81 @@ export default function ContractSigner() {
           )}
         </div>
       )}
+      {step === 'partner_sign' && session && (
+        <div className="space-y-6">
+          <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <div>
+              <h3 className="text-xl font-bold text-slate-900">
+                {isRo ? 'Invitație la Semnare Electronică' : 'Electronic Signature Invitation'}
+              </h3>
+              <p className="text-sm text-slate-500">
+                {isRo
+                  ? `Inițiat de ${session.senderName} (${session.senderEmail})`
+                  : `Initiated by ${session.senderName} (${session.senderEmail})`}
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+                {isRo ? 'Pasul 1 din 2 · Citește Documentul' : 'Step 1 of 2 · Read Document'}
+              </span>
+              {hasReadDocument && (
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {isRo ? 'Document citit' : 'Document read'}
+                </span>
+              )}
+            </div>
+
+            <p className="mt-2 text-lg font-bold text-slate-900">{session.title}</p>
+            <p className="mt-1 text-xs text-slate-600">
+              {session.fileName} · {formatFileSize(session.fileSize, lang)}
+            </p>
+            <p className="mt-1 break-all font-mono text-[11px] text-emerald-700">SHA-256: {session.fileHash}</p>
+
+            {session.fileDataUrl && (
+              <div className="mt-4 space-y-3">
+                {(session.fileDataUrl.startsWith('data:application/pdf') ||
+                  session.fileDataUrl.startsWith('data:image/')) && (
+                  <iframe
+                    src={session.fileDataUrl}
+                    title={session.title}
+                    className="h-72 w-full rounded-lg border border-slate-300 bg-white"
+                  />
+                )}
+
+                <div className="flex flex-wrap gap-3">
+                  <a
+                    href={session.fileDataUrl}
+                    download={session.fileName}
+                    onClick={() => setHasReadDocument(true)}
+                    className="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 shadow-sm transition hover:bg-slate-100"
+                  >
+                    <FileText className="h-4 w-4 text-emerald-600" />
+                    {isRo ? 'Descarcă / Deschide Documentul' : 'Download / Open Document'}
+                  </a>
+                </div>
+              </div>
+            )}
+
+            {!hasReadDocument && (
+              <div className="mt-4">
+                <button
+                  type="button"
+                  onClick={() => setHasReadDocument(true)}
+                  className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-slate-800"
+                >
+                  <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+                  {isRo ? 'Am citit documentul · Mergi la Semnare' : 'I have read the document · Proceed to Sign'}
+                </button>
+              </div>
+            )}
+          </div>
 
       {step === 'completed' && session && (
         <div className="space-y-6 text-center">
