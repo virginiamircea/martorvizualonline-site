@@ -1,8 +1,6 @@
-// === START APP 1 DIN 2 ===
 import { useState } from 'react';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
-import ContractSigner from '@/components/ContractSigner';
 import { Verification } from '@/components/Verification';
 import Pricing from '@/components/Pricing';
 import Dashboard from '@/components/Dashboard';
@@ -11,80 +9,114 @@ import LegalModal, { type ModalKind } from '@/components/LegalModal';
 import { LanguageProvider, useLanguage } from '@/lib/i18n';
 import { useCertificates } from '@/lib/db';
 
-function UseCasesAndFaq() {
+function HowItWorksAndFaq() {
   const { lang } = useLanguage();
   const isRo = lang === 'ro';
 
   return (
-    <section className="border-t border-slate-200 bg-slate-50 py-16 sm:py-24">
+    <section id="how-it-works" className="border-t border-slate-200 bg-slate-50 py-16 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="mx-auto max-w-3xl text-center">
-          <span className="text-xs font-bold uppercase tracking-wider text-amber-600">
-            {isRo ? 'Aplicații practice · Martor Digital' : 'Use Cases · Digital Witness'}
+          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            {isRo ? 'Ghid rapid · 100% online' : 'Quick Guide · 100% Online'}
           </span>
           <h2 className="mt-2 font-serif text-2xl font-bold text-navy-900 sm:text-4xl">
             {isRo
-              ? 'Când ai nevoie de un Certificat Martor NotarHash?'
-              : 'When do you need a NotarHash Witness Certificate?'}
+              ? 'Cum funcționează NotarHash în 4 pași simpli'
+              : 'How NotarHash Works in 4 Simple Steps'}
           </h2>
           <p className="mt-3 text-sm text-slate-600 sm:text-base">
             {isRo
-              ? 'Orice modificare — chiar și a unui singur pixel dintr-o imagine sau a unei virgule dintr-un document — invalidează instantaneu amprenta SHA-256 la verificare.'
-              : 'Any modification — even a single pixel in an image or a comma in a document — instantly invalidates the SHA-256 fingerprint upon verification.'}
+              ? 'Fără conturi complicate, fără token-uri USB. Totul durează sub 2 minute, de pe calculator sau telefon.'
+              : 'No complex accounts, no USB tokens. Everything takes under 2 minutes from desktop or mobile.'}
           </p>
         </div>
 
         <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="text-2xl">🩺</div>
-            <h3 className="mt-3 font-bold text-navy-900">
-              {isRo ? 'Dovezi medicale & trafic' : 'Medical & Traffic Proof'}
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+              1
+            </span>
+            <h3 className="mt-4 font-bold text-navy-900">
+              {isRo ? 'Încarci și semnezi' : 'Upload & Sign'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Certifici fotografii din trafic, leziuni, radiografii, bilete de externare sau starea unui bun, cu ștampilă digitală, dată, oră și coordonate GPS aplicate.'
-                : 'Certify traffic accident photos, injuries, X-rays, discharge papers, or property condition with digital stamp, date, time, and GPS coordinates.'}
+                ? 'Încarci contractul PDF (până la 15 MB / cca. 150–500 pagini), completezi datele părților și desenezi semnătura ta.'
+                : 'Upload the PDF contract (up to 15 MB / approx. 150–500 pages), enter party details, and draw your signature.'}
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="text-2xl">🛡️</div>
-            <h3 className="mt-3 font-bold text-navy-900">
-              {isRo ? 'Protecție PDF la nivel de bit' : 'Bit-Level PDF Protection'}
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+              2
+            </span>
+            <h3 className="mt-4 font-bold text-navy-900">
+              {isRo ? 'Copiezi ID-ul și Codul OTP' : 'Copy ID & OTP Code'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Blochezi versiunea finală a unui act adițional, a unei oferte comerciale sau a unui proces-verbal împotriva modificărilor ulterioare.'
-                : 'Lock the final version of an addendum, commercial offer, or handover report against unilateral post-signing alterations.'}
+                ? 'Apeși butonul „Copiază Instrucțiunile + ID Contract + Cod OTP” și le trimiți partenerului pe email, WhatsApp sau SMS.'
+                : 'Click "Copy Instructions + Contract ID + OTP Code" and send them to your partner via email, WhatsApp, or SMS.'}
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="text-2xl">🎨</div>
-            <h3 className="mt-3 font-bold text-navy-900">
-              {isRo ? 'Creații originale & protecție AI' : 'Original Works & AI Protection'}
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+              3
+            </span>
+            <h3 className="mt-4 font-bold text-navy-900">
+              {isRo ? 'Partenerul verifică și semnează' : 'Partner Reviews & Signs'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Dovedești anterioritatea pentru fotografii, grafică, logo-uri, manuscrise sau cod sursă înainte de publicare sau preluare de către AI.'
-                : 'Prove prior existence for photos, graphics, logos, manuscripts, or source code before online publishing or AI scraping.'}
+                ? 'Partenerul intră pe notarhash.com, apasă „Am primit un Contract de Semnat (Introdu ID)”, citește documentul, introduce codul OTP și semnează.'
+                : 'Your partner opens notarhash.com, clicks "Received a Contract to Sign (Enter ID)", reads the document, enters the OTP code, and signs.'}
             </p>
           </div>
 
           <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-            <div className="text-2xl">🤝</div>
-            <h3 className="mt-3 font-bold text-navy-900">
-              {isRo ? 'Contracte freelanceri & clienți' : 'Freelancer & Client Contracts'}
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+              4
+            </span>
+            <h3 className="mt-4 font-bold text-navy-900">
+              {isRo ? 'PDF certificat pe fiecare pagină' : 'PDF Certified on Every Page'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Consemnezi livrabilele predate, brief-urile aprobate și acordurile comerciale cu dovadă clară a datei și integrității.'
-                : 'Record delivered milestones, approved briefs, and commercial agreements with clear proof of date and file integrity.'}
+                ? 'Ambele părți pot descărca exemplarul PDF final în care fiecare pagină poartă ID-ul, amprenta SHA-256 și ambele semnături, plus Certificatul de Audit.'
+                : 'Both parties can download the final PDF where every page carries the ID, SHA-256 hash, and both signatures, plus the Audit Certificate.'}
             </p>
           </div>
         </div>
 
-        <div id="faq" className="mx-auto mt-16 max-w-3xl">
+        <div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 sm:p-6">
+          <h3 className="text-sm font-bold text-emerald-950 sm:text-base">
+            {isRo
+              ? 'Specificații tehnice per tranzacție / document încărcat:'
+              : 'Technical Specifications per Transaction / Uploaded Document:'}
+          </h3>
+          <ul className="mt-2 grid gap-2 text-xs text-emerald-900 sm:grid-cols-3 sm:text-sm">
+            <li>
+              <strong>{isRo ? 'Capacitate maximă:' : 'Maximum size:'}</strong>{' '}
+              {isRo ? '15 MB per document încărcat' : '15 MB per uploaded document'}
+            </li>
+            <li>
+              <strong>{isRo ? 'Număr de pagini:' : 'Page count:'}</strong>{' '}
+              {isRo
+                ? 'Cca. 150–500 pagini PDF text (sau 30–80 pagini scanate)'
+                : 'Approx. 150–500 text PDF pages (or 30–80 scanned pages)'}
+            </li>
+            <li>
+              <strong>{isRo ? 'Protecție completă:' : 'Full protection:'}</strong>{' '}
+              {isRo
+                ? 'Ștampilă + ambele semnături pe fiecare pagină + Certificat Audit'
+                : 'Stamp + both signatures on every page + Audit Certificate'}
+            </li>
+          </ul>
+        </div>
+
+                <div id="faq" className="mx-auto mt-16 max-w-3xl">
           <h3 className="text-center font-serif text-2xl font-bold text-navy-900">
             {isRo ? 'Întrebări Frecvente (FAQ)' : 'Frequently Asked Questions (FAQ)'}
           </h3>
@@ -92,8 +124,21 @@ function UseCasesAndFaq() {
             <details className="rounded-2xl border border-slate-200 bg-white p-5" open>
               <summary className="cursor-pointer text-sm font-bold text-navy-900">
                 {isRo
-                  ? '1. Are valoare legală în instanță certificatul realizat aici?'
-                  : '1. Does the certificate generated here have legal value in court?'}
+                  ? '1. Ce capacitate maximă are un document PDF la o încărcare / plată?'
+                  : '1. What is the maximum PDF file size per upload / payment?'}
+              </summary>
+              <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
+                {isRo
+                  ? 'Poți încărca un document PDF de până la 15 MB per tranzacție — echivalentul a aproximativ 150–500 de pagini PDF generate din Word/Google Docs sau 30–80 de pagini scanate. Indiferent de numărul de pagini din acest interval, fiecare pagină primește automat banda de certificare cu ID-ul contractului, amprenta SHA-256 și ambele semnături.'
+                  : 'You can upload a PDF document up to 15 MB per transaction — equivalent to approximately 150–500 text PDF pages or 30–80 scanned pages. Regardless of page count within this limit, every page automatically receives the certification bar with Contract ID, SHA-256 hash, and both signatures.'}
+              </p>
+            </details>
+
+            <details className="rounded-2xl border border-slate-200 bg-white p-5">
+              <summary className="cursor-pointer text-sm font-bold text-navy-900">
+                {isRo
+                  ? '2. Are valoare legală în instanță certificatul și contractul semnat aici?'
+                  : '2. Do the certificate and contract signed here have legal value in court?'}
               </summary>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {isRo
@@ -105,26 +150,13 @@ function UseCasesAndFaq() {
             <details className="rounded-2xl border border-slate-200 bg-white p-5">
               <summary className="cursor-pointer text-sm font-bold text-navy-900">
                 {isRo
-                  ? '2. Unde îl pot folosi și unde NU îl pot folosi?'
-                  : '2. Where can I use it and where can I NOT use it?'}
+                  ? '3. Unde îl pot folosi și unde NU îl pot folosi?'
+                  : '3. Where can I use it and where can I NOT use it?'}
               </summary>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {isRo
-                  ? 'Îl poți folosi pentru dovezi foto/video (accidente trafic, malpraxis, constatări), drepturi de autor, contracte comerciale, procese-verbale și acorduri NDA. NU îl poți folosi pentru depuneri la instituții publice care cer semnătură calificată (ANAF / SPV / e-Factura, ONRC, SEAP) sau acte autentice notariale.'
-                  : 'You can use it for photo/video evidence (traffic accidents, malpractice, inspections), copyright, commercial contracts, handover reports, and NDAs. You CANNOT use it for public institutions requiring a qualified signature (ANAF, ONRC, SEAP) or notarized deeds.'}
-              </p>
-            </details>
-
-            <details className="rounded-2xl border border-slate-200 bg-white p-5">
-              <summary className="cursor-pointer text-sm font-bold text-navy-900">
-                {isRo
-                  ? '3. Cum verifică un expert autenticitatea unei imagini sau a unui PDF?'
-                  : '3. How does an expert verify the authenticity of an image or PDF?'}
-              </summary>
-              <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
-                {isRo
-                  ? 'Intră pe notarhash.com în secțiunea „Verifică un document”, încarcă fișierul (imaginea certificată sau documentul original) și compară amprenta SHA-256 de pe ștampilă. Dacă fișierul este 100% identic, sistemul confirmă instantaneu autenticitatea.'
-                  : 'Go to notarhash.com under "Verify a Document", upload the file (certified image or original document), and compare the SHA-256 fingerprint on the stamp. If the file is 100% identical, the system instantly confirms authenticity.'}
+                  ? 'Îl poți folosi pentru contracte comerciale, prestări servicii, procese-verbale, acorduri NDA, dovezi foto/video (accidente trafic, constatări) și drepturi de autor. NU îl poți folosi pentru depuneri la instituții publice care cer semnătură calificată (ANAF / SPV / e-Factura, ONRC, SEAP) sau acte autentice notariale.'
+                  : 'You can use it for commercial contracts, service agreements, handover reports, NDAs, photo/video evidence, and copyright. You CANNOT use it for public institutions requiring a qualified signature (ANAF, ONRC, SEAP) or notarized deeds.'}
               </p>
             </details>
           </div>
@@ -133,44 +165,21 @@ function UseCasesAndFaq() {
     </section>
   );
 }
-// === SFARSIT APP 1 DIN 2 ===
 
-// === START APP 2 DIN 2 ===
 function MainContent() {
   const certState = useCertificates();
   const certificates = certState?.certificates ?? [];
   const [legalModal, setLegalModal] = useState<ModalKind | null>(null);
-
-  const isSignRoute =
-    typeof window !== 'undefined' &&
-    (window.location.pathname.startsWith('/semneaza') ||
-      window.location.pathname.startsWith('/sign') ||
-      window.location.search.includes('sign=') ||
-      window.location.search.includes('id=') ||
-      window.location.hash.includes('sign='));
-
-  if (isSignRoute) {
-    return (
-      <div className="min-h-screen flex flex-col bg-slate-950 text-slate-900">
-        <Header onLegal={setLegalModal} />
-        <main className="flex-1 py-10 px-4 sm:px-6">
-          <ContractSigner />
-        </main>
-        <Footer onLegal={setLegalModal} />
-        <LegalModal kind={legalModal} onClose={() => setLegalModal(null)} />
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen flex flex-col bg-white text-slate-900">
       <Header onLegal={setLegalModal} />
       <main className="flex-1">
         <Hero />
+        <HowItWorksAndFaq />
         <Verification />
         {certificates.length > 0 && <Dashboard />}
         <Pricing />
-        <UseCasesAndFaq />
       </main>
       <Footer onLegal={setLegalModal} />
       <LegalModal kind={legalModal} onClose={() => setLegalModal(null)} />
@@ -187,4 +196,3 @@ export function App() {
 }
 
 export default App;
-// === SFARSIT APP 2 DIN 2 ===
