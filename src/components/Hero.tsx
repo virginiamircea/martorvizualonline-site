@@ -467,4 +467,42 @@ export default function Hero() {
                         className="mx-auto max-h-[520px] w-auto object-contain"
                       />
 
-                      
+                                         <button
+                        type="button"
+                        onClick={() => copyHash(certData.originalResult.hash)}
+                        className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-5 py-3.5 text-sm font-bold text-slate-200 transition hover:bg-slate-700"
+                      >
+                        {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                        {copied
+                          ? isRo
+                            ? 'Hash SHA-256 Copiat!'
+                            : 'SHA-256 Hash Copied!'
+                          : isRo
+                          ? 'Copiază Amprenta SHA-256'
+                          : 'Copy SHA-256 Hash'}
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCertData(null);
+                        if (fileInputRef.current) fileInputRef.current.value = '';
+                      }}
+                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      {isRo ? 'Certifică alt fișier sau altă fotografie' : 'Certify another file or photo'}
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+
