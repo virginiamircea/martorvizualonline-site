@@ -1,4 +1,3 @@
-// === START 1 DIN 6 ===
 import React, { useState, useRef, useEffect } from 'react';
 import {
   FileSignature,
@@ -57,6 +56,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const [lookupId, setLookupId] = useState('');
   const [fileResult, setFileResult] = useState<HashResult | null>(null);
   const [fileDataUrl, setFileDataUrl] = useState<string | null>(null);
+  const [pdfPageCount, setPdfPageCount] = useState<number | null>(null);
   const [contractTitle, setContractTitle] = useState('');
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
@@ -123,9 +123,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setStep('lookup');
     }
   }, [initialMode]);
-// === SFARSIT 1 DIN 6 ===
 
-// === START 2 DIN 6 ===
   const initCanvas = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -193,20 +191,45 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     if (file.size > 15 * 1024 * 1024) {
       alert(
         isRo
-          ? 'Fișierul depășește limita de 15 MB (~150–500 pagini PDF).'
-          : 'File exceeds the 15 MB limit (~150–500 PDF pages).'
+          ? 'Fișierul depășește limita maximă de 15 MB (până la 150 pagini PDF).'
+          : 'File exceeds the 15 MB maximum limit (up to 150 PDF pages).'
       );
       return;
     }
     const res = await computeSha256(file);
     setFileResult(res);
+    setPdfPageCount(null);
     if (!contractTitle) {
       setContractTitle(file.name.replace(/\.[^/.]+$/, ''));
     }
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result === 'string') {
-        setFileDataUrl(reader.result);
+        const dataUrl = reader.result;
+        if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
+          try {
+            const pdfLibUrl = 'https://esm.sh';
+            const { PDFDocument } = await import(/* @vite-ignore */ pdfLibUrl);
+            const pdfBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+            const pdfDoc = await PDFDocument.load(pdfBytes);
+            const pages = pdfDoc.getPageCount();
+            if (pages > 150) {
+              alert(
+                isRo
+                  ? `Acest PDF are ${pages} pagini. Limita maximă este de 150 de pagini (Pachet Caiet de Sarcini / Extins · 179 LEI). Te rugăm să împarți documentul.`
+                  : `This PDF has ${pages} pages. Maximum limit is 150 pages (Extended Plan · 179 LEI). Please split the document.`
+              );
+              setFileResult(null);
+              setFileDataUrl(null);
+              setPdfPageCount(null);
+              return;
+            }
+            setPdfPageCount(pages);
+          } catch {
+            setPdfPageCount(null);
+          }
+        }
+        setFileDataUrl(dataUrl);
       }
     };
     reader.readAsDataURL(file);
@@ -259,7 +282,6 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setIsSubmitting(false);
     }
   };
-
   const buildAuditCertificate = async (completedSession: ContractSession) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
@@ -338,7 +360,6 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     if (senderImg && senderImg.width > 0) {
       ctx.drawImage(senderImg, 70, y + 10, 500, 150);
     }
-
     y += 235;
     ctx.fillStyle = '#0f172a';
     ctx.font = 'bold 24px sans-serif';
@@ -602,8 +623,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               </h3>
               <p className="text-sm text-slate-500">
                 {isRo
-                  ? 'Încarcă documentul, semnează și trimite ID-ul și codul OTP partenerului.'
-                  : 'Upload document, sign, and send the Contract ID and OTP code to your partner.'}
+                  ? 'Încarcă documentul PDF (până la 150 pagini / max. 15 MB), semnează și trimite codul OTP.'
+                  : 'Upload PDF document (up to 150 pages / max. 15 MB), sign, and send OTP code.'}
               </p>
             </div>
           </div>
@@ -616,8 +637,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
             <div>
               <label className="mb-2 block text-sm font-semibold text-slate-700">
                 {isRo
-                  ? '1. Încarcă Documentul (PDF recomandat, max 15 MB · cca. 150–500 pagini text)'
-                  : '1. Upload Document (PDF recommended, max 15 MB · approx. 150–500 text pages)'}
+                  ? '1. Încarcă Documentul PDF (max. 150 pagini · 15 MB)'
+                  : '1. Upload PDF Document (max. 150 pages · 15 MB)'}
               </label>
               <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-emerald-500 hover:bg-emerald-50/40">
                 <Upload className="h-7 w-7 text-emerald-600" />
@@ -629,13 +650,27 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
                     SHA-256: {fileResult.hash.slice(0, 20)}... ({formatFileSize(fileResult.fileSize, lang)})
                   </span>
                 )}
+                {pdfPageCount !== null && (
+                  <span className="mt-2 rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-900">
+                    {isRo
+                      ? `${pdfPageCount} pagini detectate · Pachet aplicabil: ${
+                          pdfPageCount <= 15
+                            ? 'Contract Standard (39 LEI · max. 15 pag.)'
+                            : pdfPageCount <= 50
+                            ? 'Contract Business (89 LEI · max. 50 pag.)'
+                            : 'Caiet de Sarcini / Extins (179 LEI · max. 150 pag.)'
+                        }`
+                      : `${pdfPageCount} pages detected · Applicable plan: ${
+                          pdfPageCount <= 15
+                            ? 'Standard Contract (39 LEI · max. 15 pages)'
+                            : pdfPageCount <= 50
+                            ? 'Business Contract (89 LEI · max. 50 pages)'
+                            : 'Extended Document (179 LEI · max. 150 pages)'
+                        }`}
+                  </span>
+                )}
                 <input type="file" onChange={handleContractFile} className="hidden" required />
               </label>
-              <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
-                {isRo
-                  ? 'Fiecare pagină a PDF-ului (până la 15 MB / cca. 150–500 pagini text sau 30–80 pagini scanate) va primi automat ștampila de audit, amprenta SHA-256 și ambele semnături.'
-                  : 'Every page of the PDF (up to 15 MB / approx. 150–500 text pages or 30–80 scanned pages) automatically receives the audit stamp, SHA-256 hash, and both signatures.'}
-              </p>
 
               <label className="mt-3 mb-1.5 block text-sm font-semibold text-slate-700">
                 {isRo ? 'Titlu Contract' : 'Contract Title'}
@@ -775,43 +810,6 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               <p className="mb-1.5 font-bold text-slate-900">
                 {isRo ? 'Cum semnează destinatarul (3 pași simpli):' : 'How the recipient signs (3 simple steps):'}
               </p>
-              <ol className="list-decimal space-y-1 pl-4">
-                <li>
-                  {isRo
-                    ? 'Intră pe https://notarhash.com și apasă butonul „Am primit un Contract de Semnat (Introdu ID)”.'
-                    : 'Opens https://notarhash.com and clicks "Received a Contract to Sign (Enter ID)".'}
-                </li>
-                <li>
-                  {isRo
-                    ? `Introduce ID-ul Contractului (${session.contractId}), citește documentul și apasă „Mergi la Semnare”.`
-                    : `Enters the Contract ID (${session.contractId}), reads the document, and clicks "Proceed to Sign".`}
-                </li>
-                <li>
-                  {isRo
-                    ? `Introduce Codul OTP (${session.otpCode}), desenează semnătura și descarcă Contractul PDF semnat pe fiecare pagină.`
-                    : `Enters the OTP Code (${session.otpCode}), draws their signature, and downloads the signed PDF contract.`}
-                </li>
-              </ol>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={copyInviteDetails}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-          >
-            {copiedLink ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
-            {copiedLink
-              ? isRo
-                ? 'Instrucțiunile + ID + OTP au fost copiate! Lipește-le în email sau WhatsApp'
-                : 'Instructions + ID + OTP copied! Paste them in email or WhatsApp'
-              : isRo
-              ? 'Copiază Instrucțiunile + ID Contract + Cod OTP'
-              : 'Copy Instructions + Contract ID + OTP Code'}
-          </button>
-        </div>
-      )}
-
       {step === 'partner_sign' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
@@ -888,7 +886,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
             )}
           </div>
 
-          {hasReadDocument && (
+                    {hasReadDocument && (
             <form onSubmit={handlePartnerSign} className="space-y-5 rounded-xl border-2 border-emerald-200 bg-white p-5">
               <span className="block text-xs font-bold uppercase tracking-wider text-emerald-700">
                 {isRo ? 'Pasul 2 din 2 · Semnează, Certifică și Expediază' : 'Step 2 of 2 · Sign, Certify & Send'}
@@ -1026,6 +1024,3 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     </div>
   );
 }
-// === SFARSIT 6B-2 ===
-
-                    
