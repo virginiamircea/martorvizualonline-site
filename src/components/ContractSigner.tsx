@@ -53,15 +53,45 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const [hasReadDocument, setHasReadDocument] = useState(false);
   const [finalAuditUrl, setFinalAuditUrl] = useState<string | null>(null);
   const [finalSignedPdfUrl, setFinalSignedPdfUrl] = useState<string | null>(null);
+  const [finalSignedPdfFile, setFinalSignedPdfFile] = useState<File | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawingRef = useRef(false);
   const hasDrawnRef = useRef(false);
 
   const applyCompletedOutput = async (completedSession: ContractAuditInput) => {
-    const { auditPngUrl, signedPdfUrl } = await generateContractAuditAndPdf(completedSession, lang);
+    const { auditPngUrl, signedPdfUrl, signedPdfFile } = await generateContractAuditAndPdf(completedSession, lang);
     setFinalAuditUrl(auditPngUrl);
     setFinalSignedPdfUrl(signedPdfUrl);
+    setFinalSignedPdfFile(signedPdfFile);
+  };
+
+  const handleSavePdfOnDevice = async () => {
+    if (!session) return;
+    if (
+      finalSignedPdfFile &&
+      typeof navigator !== 'undefined' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [finalSignedPdfFile] })
+    ) {
+      try {
+        await navigator.share({
+          files: [finalSignedPdfFile],
+          title: `Contract-Semnat-${session.contractId}.pdf`,
+        });
+        return;
+      } catch {
+        // Fallback la descărcare directă dacă se închide meniul Share
+      }
+    }
+    if (finalSignedPdfUrl) {
+      const a = document.createElement('a');
+      a.href = finalSignedPdfUrl;
+      a.download = `Contract-Semnat-${session.contractId}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
   };
 
   const loadContractById = async (contractIdToLoad: string) => {
@@ -196,7 +226,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         const dataUrl = reader.result;
         if (file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf')) {
           try {
-            const pdfLibUrl = 'https://esm.sh';
+            const pdfLibUrl = ['https://esm.sh', 'pdf-lib@1.17.1'].join('/');
             const { PDFDocument } = await import(/* @vite-ignore */ pdfLibUrl);
             const pdfBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
             const pdfDoc = await PDFDocument.load(pdfBytes);
@@ -322,8 +352,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const copyInviteDetails = () => {
     if (!session) return;
     const text = isRo
-      ? `Bună ${session.partnerName},\n\nTe rog să semnezi electronic documentul "${session.title}" pe NotarHash:\n1. Intră pe https://notarhash.com. Apasă butonul „Am primit un Contract de Semnat (Introdu ID)”\n3. Introdu ID Contract: ${session.contractId}\n4. Citește documentul și introdu Codul OTP: ${session.otpCode}\n5. Desenează semnătura și descarcă Contractul PDF semnat pe fiecare pagină.`
-      : `Hello ${session.partnerName},\n\nPlease electronically sign "${session.title}" on NotarHash:\n1. Open https://notarhash.com. Click "Received a Contract to Sign (Enter ID)"\n3. Enter Contract ID: ${session.contractId}\n4. Read the document and enter OTP Code: ${session.otpCode}\n5. Draw your signature and download the signed PDF contract.`;
+      ? `Bună ${session.partnerName},\n\nTe rog să semnezi electronic documentul "${session.title}" pe NotarHash:\n1. Intră pe https://notarhash.com. Apasă butonul „Am primit un Contract de Semnat (Introdu ID)”\n3. Introdu ID Contract: ${session.contractId}\n4. Citește documentul și introdu Codul OTP: ${session.otpCode}\n5. Desenează semnătura și salvează Contractul PDF semnat pe fiecare pagină.`
+      : `Hello ${session.partnerName},\n\nPlease electronically sign "${session.title}" on NotarHash:\n1. Open https://notarhash.com. Click "Received a Contract to Sign (Enter ID)"\n3. Enter Contract ID: ${session.contractId}\n4. Read the document and enter OTP Code: ${session.otpCode}\n5. Draw your signature and save the signed PDF contract.`;
     navigator.clipboard.writeText(text);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 3000);
@@ -404,7 +434,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </div>
       )}
 
-      {step === 'create' && (
+            {step === 'create' && (
         <form onSubmit={handleCreateAndSend} className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -553,6 +583,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               className="h-40 w-full cursor-crosshair touch-none rounded-xl border-2 border-slate-300 bg-white"
             />
           </div>
+
           <button
             type="submit"
             disabled={isSubmitting}
@@ -602,44 +633,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               <p className="mb-1.5 font-bold text-slate-900">
                 {isRo ? 'Cum semnează destinatarul (3 pași simpli):' : 'How the recipient signs (3 simple steps):'}
               </p>
-              <ol className="list-decimal space-y-1 pl-4">
-                <li>
-                  {isRo
-                    ? 'Intră pe https://notarhash.com și apasă butonul „Am primit un Contract de Semnat (Introdu ID)”.'
-                    : 'Opens https://notarhash.com and clicks "Received a Contract to Sign (Enter ID)".'}
-                </li>
-                <li>
-                  {isRo
-                    ? `Introduce ID-ul Contractului (${session.contractId}), citește documentul și apasă „Mergi la Semnare”.`
-                    : `Enters the Contract ID (${session.contractId}), reads the document, and clicks "Proceed to Sign".`}
-                </li>
-                <li>
-                  {isRo
-                    ? `Introduce Codul OTP (${session.otpCode}), desenează semnătura și descarcă Contractul PDF semnat pe fiecare pagină.`
-                    : `Enters the OTP Code (${session.otpCode}), draws their signature, and downloads the signed PDF contract.`}
-                </li>
-              </ol>
-            </div>
-          </div>
 
-          <button
-            type="button"
-            onClick={copyInviteDetails}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-          >
-            {copiedLink ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
-            {copiedLink
-              ? isRo
-                ? 'Instrucțiunile + ID + OTP au fost copiate! Lipește-le în email sau WhatsApp'
-                : 'Instructions + ID + OTP copied! Paste them in email or WhatsApp'
-              : isRo
-              ? 'Copiază Instrucțiunile + ID Contract + Cod OTP'
-              : 'Copy Instructions + Contract ID + OTP Code'}
-          </button>
-        </div>
-      )}
-
-            {step === 'partner_sign' && session && (
+                    {step === 'partner_sign' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -715,7 +710,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
             )}
           </div>
 
-                    {hasReadDocument && (
+                   {hasReadDocument && (
             <form onSubmit={handlePartnerSign} className="space-y-5 rounded-xl border-2 border-emerald-200 bg-white p-5">
               <span className="block text-xs font-bold uppercase tracking-wider text-emerald-700">
                 {isRo ? 'Pasul 2 din 2 · Semnează, Certifică și Expediază' : 'Step 2 of 2 · Sign, Certify & Send'}
@@ -804,14 +799,14 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
 
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             {finalSignedPdfUrl && (
-              <a
-                href={finalSignedPdfUrl}
-                download={`Contract-Semnat-${session.contractId}.pdf`}
+              <button
+                type="button"
+                onClick={handleSavePdfOnDevice}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
               >
                 <Download className="h-5 w-5" />
-                {isRo ? 'Descarcă Contractul PDF Semnat (Toate Paginile)' : 'Download Signed PDF Contract (All Pages)'}
-              </a>
+                {isRo ? 'Salvează Contractul PDF Semnat (Toate Paginile)' : 'Save Signed PDF Contract (All Pages)'}
+              </button>
             )}
 
             {finalAuditUrl && (
@@ -853,4 +848,4 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     </div>
   );
 }
-
+ 
