@@ -42,8 +42,8 @@ function HowItWorksAndFaq() {
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Încarci contractul PDF (până la 15 MB / cca. 150–500 pagini), completezi datele părților și desenezi semnătura ta.'
-                : 'Upload the PDF contract (up to 15 MB / approx. 150–500 pages), enter party details, and draw your signature.'}
+                ? 'Încarci contractul PDF (până la 150 pagini / max. 15 MB), completezi datele părților și desenezi semnătura ta.'
+                : 'Upload the PDF contract (up to 150 pages / max. 15 MB), enter party details, and draw your signature.'}
             </p>
           </div>
 
@@ -104,8 +104,8 @@ function HowItWorksAndFaq() {
             <li>
               <strong>{isRo ? 'Număr de pagini:' : 'Page count:'}</strong>{' '}
               {isRo
-                ? 'Cca. 150–500 pagini PDF text (sau 30–80 pagini scanate)'
-                : 'Approx. 150–500 text PDF pages (or 30–80 scanned pages)'}
+                ? 'Până la 150 pagini PDF (în funcție de pachet: 15, 50 sau 150 pagini)'
+                : 'Up to 150 PDF pages (depending on plan: 15, 50, or 150 pages)'}
             </li>
             <li>
               <strong>{isRo ? 'Protecție completă:' : 'Full protection:'}</strong>{' '}
@@ -129,8 +129,8 @@ function HowItWorksAndFaq() {
               </summary>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {isRo
-                  ? 'Poți încărca un document PDF de până la 15 MB per tranzacție — echivalentul a aproximativ 150–500 de pagini PDF generate din Word/Google Docs sau 30–80 de pagini scanate. Indiferent de numărul de pagini din acest interval, fiecare pagină primește automat banda de certificare cu ID-ul contractului, amprenta SHA-256 și ambele semnături.'
-                  : 'You can upload a PDF document up to 15 MB per transaction — equivalent to approximately 150–500 text PDF pages or 30–80 scanned pages. Regardless of page count within this limit, every page automatically receives the certification bar with Contract ID, SHA-256 hash, and both signatures.'}
+                  ? 'Poți încărca un document PDF de până la 150 pagini (max. 15 MB per tranzacție), în funcție de pachetul ales: Standard (până la 15 pagini · 39 LEI), Business (până la 50 pagini · 89 LEI) sau Extins (până la 150 pagini · 179 LEI). Fiecare pagină primește automat banda de certificare cu ID-ul contractului, amprenta SHA-256 și ambele semnături.'
+                  : 'You can upload a PDF document up to 150 pages (max. 15 MB per transaction), depending on your selected plan: Standard (up to 15 pages · 39 LEI), Business (up to 50 pages · 89 LEI), or Extended (up to 150 pages · 179 LEI). Every page automatically receives the certification bar with Contract ID, SHA-256 hash, and both signatures.'}
               </p>
             </details>
 
@@ -196,3 +196,4 @@ export function App() {
 }
 
 export default App;
+
