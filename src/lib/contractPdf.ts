@@ -22,7 +22,7 @@ export interface ContractAuditInput {
 export async function generateContractAuditAndPdf(
   session: ContractAuditInput,
   lang: Lang
-): Promise<{ auditPngUrl: string; signedPdfUrl: string | null }> {
+): Promise<{ auditPngUrl: string; signedPdfUrl: string | null; signedPdfFile: File | null }> {
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d')!;
   canvas.width = 1240;
@@ -147,10 +147,11 @@ export async function generateContractAuditAndPdf(
 
   const auditPngUrl = canvas.toDataURL('image/png');
   let signedPdfUrl: string | null = null;
+  let signedPdfFile: File | null = null;
 
   try {
     if (session.fileDataUrl && session.fileDataUrl.startsWith('data:application/pdf')) {
-      const pdfLibUrl = 'https://esm.sh';
+      const pdfLibUrl = ['https://esm.sh', 'pdf-lib@1.17.1'].join('/');
       const { PDFDocument, rgb, StandardFonts } = await import(/* @vite-ignore */ pdfLibUrl);
 
       const pdfBytes = await fetch(session.fileDataUrl).then((r) => r.arrayBuffer());
@@ -210,11 +211,14 @@ export async function generateContractAuditAndPdf(
       const signedPdfBytes = await pdfDoc.save();
       const blob = new Blob([signedPdfBytes], { type: 'application/pdf' });
       signedPdfUrl = URL.createObjectURL(blob);
+      signedPdfFile = new File([blob], `Contract-Semnat-${session.contractId}.pdf`, {
+        type: 'application/pdf',
+      });
     }
   } catch {
     signedPdfUrl = null;
+    signedPdfFile = null;
   }
 
-  return { auditPngUrl, signedPdfUrl };
+  return { auditPngUrl, signedPdfUrl, signedPdfFile };
 }
-
