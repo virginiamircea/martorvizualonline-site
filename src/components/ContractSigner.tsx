@@ -143,7 +143,6 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setTimeout(initCanvas, 60);
     }
   }, [step, hasReadDocument]);
-
   const getCoords = (e: React.MouseEvent | React.TouchEvent) => {
     const canvas = canvasRef.current!;
     const rect = canvas.getBoundingClientRect();
@@ -282,6 +281,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       setIsSubmitting(false);
     }
   };
+
   const buildAuditCertificate = async (completedSession: ContractSession) => {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
@@ -610,8 +610,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           </form>
         </div>
       )}
-
-            {step === 'create' && (
+      {step === 'create' && (
         <form onSubmit={handleCreateAndSend} className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -810,7 +809,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               <p className="mb-1.5 font-bold text-slate-900">
                 {isRo ? 'Cum semnează destinatarul (3 pași simpli):' : 'How the recipient signs (3 simple steps):'}
               </p>
-      {step === 'partner_sign' && session && (
+
+                    {step === 'partner_sign' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
