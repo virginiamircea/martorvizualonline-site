@@ -474,3 +474,96 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
 
 
           
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+            {isRo ? 'Semnează și Generează Invitația' : 'Sign & Generate Invitation'}
+          </button>
+        </form>
+      )}
+
+      {step === 'sent' && session && (
+        <div className="space-y-6">
+          <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
+            <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
+            <div>
+              <p className="font-bold">
+                {isRo ? 'Contract pregătit și semnat de tine!' : 'Contract prepared and signed by you!'}
+              </p>
+              <p className="text-sm text-emerald-800">
+                {isRo
+                  ? `Copiază datele de mai jos și trimite-le către ${session.partnerName} pe email, WhatsApp sau SMS.`
+                  : `Copy the details below and send them to ${session.partnerName} via email, WhatsApp, or SMS.`}
+              </p>
+            </div>
+          </div>
+
+          <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <div className="grid gap-2 sm:grid-cols-2">
+              <div className="flex items-center justify-between rounded-lg border border-slate-200 bg-white px-3 py-2.5">
+                <span className="text-xs font-semibold text-slate-600">
+                  {isRo ? 'ID Contract:' : 'Contract ID:'}
+                </span>
+                <span className="font-mono text-sm font-bold text-slate-900">{session.contractId}</span>
+              </div>
+              <div className="flex items-center justify-between rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
+                <span className="text-xs font-semibold text-amber-900">
+                  {isRo ? 'Cod OTP:' : 'OTP Code:'}
+                </span>
+                <span className="font-mono text-base font-extrabold tracking-widest text-amber-900">
+                  {session.otpCode}
+                </span>
+              </div>
+            </div>
+
+            <div className="rounded-lg border border-slate-200 bg-white p-3.5 text-xs leading-relaxed text-slate-700">
+              <p className="mb-1.5 font-bold text-slate-900">
+                {isRo ? 'Cum semnează destinatarul (3 pași simpli):' : 'How the recipient signs (3 simple steps):'}
+              </p>
+              <ol className="list-decimal space-y-1 pl-4">
+                <li>
+                  {isRo
+                    ? 'Intră pe https://notarhash.com și apasă butonul „Am primit un Contract de Semnat (Introdu ID)”.'
+                    : 'Opens https://notarhash.com and clicks "Received a Contract to Sign (Enter ID)".'}
+                </li>
+                <li>
+                  {isRo
+                    ? `Introduce ID-ul Contractului (${session.contractId}), citește documentul și apasă „Mergi la Semnare”.`
+                    : `Enters the Contract ID (${session.contractId}), reads the document, and clicks "Proceed to Sign".`}
+                </li>
+                <li>
+                  {isRo
+                    ? `Introduce Codul OTP (${session.otpCode}), desenează semnătura și salvează Contractul PDF semnat pe fiecare pagină.`
+                    : `Enters the OTP Code (${session.otpCode}), draws their signature, and saves the signed PDF contract.`}
+                </li>
+              </ol>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={copyInviteDetails}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+          >
+            {copiedLink ? <Check className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
+            {copiedLink
+              ? isRo
+                ? 'Instrucțiunile + ID + OTP au fost copiate! Lipește-le în email sau WhatsApp'
+                : 'Instructions + ID + OTP copied! Paste them in email or WhatsApp'
+              : isRo
+              ? 'Copiază Instrucțiunile + ID Contract + Cod OTP'
+              : 'Copy Instructions + Contract ID + OTP Code'}
+          </button>
+        </div>
+      )}
+
+      {(step === 'partner_sign' || step === 'completed') && session && (
+        <ContractPartnerView session={session} initialCompleted={step === 'completed'} />
+      )}
+    </div>
+  );
+}
+
