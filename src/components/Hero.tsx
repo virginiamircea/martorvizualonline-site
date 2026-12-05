@@ -7,8 +7,6 @@ import {
   Clock,
   CheckCircle2,
   ArrowLeft,
-  Copy,
-  Check,
   Mail,
   RefreshCw,
   FileSignature,
@@ -31,7 +29,6 @@ interface CertData {
   certId: string;
   originalResult: HashResult;
   stampedPreviewUrl: string;
-  stampedBlob: Blob;
   finalStampedHash: string;
   gpsText: string;
   roTimeText: string;
@@ -46,7 +43,6 @@ export default function Hero() {
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [certData, setCertData] = useState<CertData | null>(null);
-  const [copied, setCopied] = useState(false);
   const [cachedGps, setCachedGps] = useState<string | null>(null);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'ok' | 'denied'>('idle');
   const [isSignLink, setIsSignLink] = useState(false);
@@ -335,7 +331,6 @@ export default function Hero() {
         certId,
         originalResult: origResult,
         stampedPreviewUrl: previewUrl,
-        stampedBlob: blob,
         finalStampedHash,
         gpsText,
         roTimeText,
@@ -344,41 +339,6 @@ export default function Hero() {
       setIsProcessing(false);
       setStatusMessage('');
     }
-  };
-
-  const handleSaveStampedImage = async () => {
-    if (!certData) return;
-    const fileName = `NotarHash-${certData.certId}.png`;
-    const file = new File([certData.stampedBlob], fileName, { type: 'image/png' });
-
-    if (
-      typeof navigator !== 'undefined' &&
-      typeof navigator.canShare === 'function' &&
-      navigator.canShare({ files: [file] })
-    ) {
-      try {
-        await navigator.share({
-          files: [file],
-          title: fileName,
-        });
-        return;
-      } catch {
-        // Continuă cu descărcarea clasică prin Blob URL
-      }
-    }
-
-    const a = document.createElement('a');
-    a.href = certData.stampedPreviewUrl;
-    a.download = fileName;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  };
-
-  const copyHash = (text: string) => {
-    navigator.clipboard.writeText(text);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
   };
 
   return (
@@ -565,31 +525,14 @@ export default function Hero() {
                   />
                 </div>
 
-                <div className="flex flex-col gap-3 sm:flex-row">
-                  <button
-                    type="button"
-                    onClick={handleSaveStampedImage}
-                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-                  >
-                    <Download className="h-5 w-5" />
-                    {isRo ? 'Salvează în Fotografii / Descarcă PNG' : 'Save to Photos / Download PNG'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => copyHash(certData.originalResult.hash)}
-                    className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-5 py-4 text-sm font-bold text-slate-200 transition hover:bg-slate-700"
-                  >
-                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                    {copied
-                      ? isRo
-                        ? 'Cod SHA-256 Copiat în Clipboard!'
-                        : 'SHA-256 Code Copied!'
-                      : isRo
-                      ? 'Copiază Codul SHA-256'
-                      : 'Copy SHA-256 Code'}
-                  </button>
-                </div>
+                <a
+                  href={certData.stampedPreviewUrl}
+                  download={`NotarHash-${certData.certId}.png`}
+                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+                >
+                  <Download className="h-5 w-5" />
+                  {isRo ? 'Descarcă Fotografia Certificată (PNG)' : 'Download Certified Photo (PNG)'}
+                </a>
 
                 <button
                   type="button"
