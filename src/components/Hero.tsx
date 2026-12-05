@@ -12,6 +12,7 @@ import {
   Mail,
   RefreshCw,
   FileSignature,
+  Loader2,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { useCertificates } from '@/lib/db';
@@ -43,6 +44,7 @@ export default function Hero() {
 
   const [mode, setMode] = useState<ActiveMode>('select');
   const [isProcessing, setIsProcessing] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
   const [certData, setCertData] = useState<CertData | null>(null);
   const [copied, setCopied] = useState(false);
   const [cachedGps, setCachedGps] = useState<string | null>(null);
@@ -87,7 +89,7 @@ export default function Hero() {
           setGpsStatus('denied');
           resolve(isRo ? 'Locație neautorizată în browser' : 'Location not authorized in browser');
         },
-        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
       );
     });
   };
@@ -108,8 +110,61 @@ export default function Hero() {
     }
   };
 
+  const decodeAnyPhoto = async (file: File): Promise<ImageBitmap | HTMLImageElement | null> => {
+    let workingBlob: Blob = file;
+    const lowerName = file.name.toLowerCase();
+    const isHeic =
+      file.type === 'image/heic' ||
+      file.type === 'image/heif' ||
+      lowerName.endsWith('.heic') ||
+      lowerName.endsWith('.heif');
+
+    if (isHeic) {
+      setStatusMessage(
+        isRo
+          ? 'Se convertește fotografia HEIC/HEIF pentru apostilare...'
+          : 'Converting HEIC/HEIF photo for apostille...'
+      );
+      try {
+        const heicUrl = ['https://esm.sh', 'heic2any@0.0.4'].join('/');
+        const mod = await import(/* @vite-ignore */ heicUrl);
+        const heic2any = mod.default || mod;
+        const converted = await heic2any({
+          blob: file,
+          toType: 'image/jpeg',
+          quality: 0.92,
+        });
+        workingBlob = Array.isArray(converted) ? converted[0] : converted;
+      } catch {
+        // Încercăm decodarea nativă dacă browserul suportă deja HEIC
+      }
+    }
+
+    if (typeof createImageBitmap === 'function') {
+      try {
+        return await createImageBitmap(workingBlob);
+      } catch {
+        // Fallback la HTMLImageElement
+      }
+    }
+
+    return new Promise((resolve) => {
+      const img = new Image();
+      const objectUrl = URL.createObjectURL(workingBlob);
+      img.onload = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(img);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      };
+      img.src = objectUrl;
+    });
+  };
+
   const generateStampedCanvas = (
-    img: HTMLImageElement | null,
+    source: ImageBitmap | HTMLImageElement | null,
     certId: string,
     origResult: HashResult,
     gpsText: string,
@@ -119,18 +174,32 @@ export default function Hero() {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d')!;
 
-      const targetWidth = img ? Math.max(1080, Math.min(img.naturalWidth, 2200)) : 1200;
-      const scale = img ? targetWidth / img.naturalWidth : 1;
-      const imgHeight = img ? Math.round(img.naturalHeight * scale) : 0;
-      const stampHeight = img ? 310 : 620;
+      const srcWidth = source
+        ? 'naturalWidth' in source
+          ? source.naturalWidth
+          : source.width
+        : 0;
+      const srcHeight = source
+        ? 'naturalHeight' in source
+          ? source.naturalHeight
+          : source.height
+        : 0;
+
+      const targetWidth = source && srcWidth > 0 ? Math.max(1080, Math.min(srcWidth, 2200)) : 1200;
+      const scale = source && srcWidth > 0 ? targetWidth / srcWidth : 1;
+      const imgHeight = source && srcHeight > 0 ? Math.round(srcHeight * scale) : 0;
+      const stampHeight = source && srcHeight > 0 ? 310 : 620;
 
       canvas.width = targetWidth;
       canvas.height = imgHeight + stampHeight;
 
-      if (img) {
+      if (source && imgHeight > 0) {
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(0, 0, targetWidth, imgHeight);
-        ctx.drawImage(img, 0, 0, targetWidth, imgHeight);
+        ctx.drawImage(source, 0, 0, targetWidth, imgHeight);
+        if ('close' in source && typeof source.close === 'function') {
+          source.close();
+        }
       }
 
       const startY = imgHeight;
@@ -210,36 +279,22 @@ export default function Hero() {
 
     setIsProcessing(true);
     setCertData(null);
+    setStatusMessage(
+      isRo ? 'Se calculează amprenta SHA-256 și se aplică apostila...' : 'Computing SHA-256 and applying apostille...'
+    );
 
     try {
-      const [origResult, gpsText] = await Promise.all([
+      const [origResult, gpsText, loadedSource] = await Promise.all([
         computeSha256(file),
         cachedGps ? Promise.resolve(cachedGps) : requestGpsNow(),
+        decodeAnyPhoto(file),
       ]);
 
       const certId = generateCertificateId();
-      const isImage = file.type.startsWith('image/');
       const roTimeText = formatRomaniaTime(origResult.timestampUtc);
 
-      let loadedImg: HTMLImageElement | null = null;
-      if (isImage) {
-        loadedImg = await new Promise((resolve) => {
-          const img = new Image();
-          const objectUrl = URL.createObjectURL(file);
-          img.onload = () => {
-            URL.revokeObjectURL(objectUrl);
-            resolve(img);
-          };
-          img.onerror = () => {
-            URL.revokeObjectURL(objectUrl);
-            resolve(null);
-          };
-          img.src = objectUrl;
-        });
-      }
-
       const { dataUrl, blob } = await generateStampedCanvas(
-        loadedImg,
+        loadedSource,
         certId,
         origResult,
         gpsText,
@@ -272,6 +327,7 @@ export default function Hero() {
       });
     } finally {
       setIsProcessing(false);
+      setStatusMessage('');
     }
   };
 
@@ -292,7 +348,7 @@ export default function Hero() {
         });
         return;
       } catch {
-        // Continuă cu descărcarea clasică prin Blob URL
+        // Continuă cu descărcarea prin Blob URL
       }
     }
 
@@ -351,8 +407,8 @@ export default function Hero() {
               </h2>
               <p className="mt-2 text-sm text-slate-400">
                 {isRo
-                  ? 'Fixează data, ora exactă, coordonatele GPS și amprenta SHA-256 pentru fotografii sau documente.'
-                  : 'Stamp exact date, time, GPS coordinates, and SHA-256 fingerprint for photos or documents.'}
+                  ? 'Fixează data, ora exactă, coordonatele GPS și amprenta SHA-256 pentru fotografii (JPG, PNG, HEIC).'
+                  : 'Stamp exact date, time, GPS coordinates, and SHA-256 fingerprint for photos (JPG, PNG, HEIC).'}
               </p>
             </button>
 
@@ -365,12 +421,12 @@ export default function Hero() {
                 <Mail className="h-6 w-6" />
               </div>
               <h2 className="mt-5 text-xl font-bold text-white">
-                {isRo ? 'Semnare Contracte Comerciale pe Email' : 'Commercial Contract Signing by Email'}
+                {isRo ? 'Semnare Contracte Comerciale' : 'Commercial Contract Signing'}
               </h2>
               <p className="mt-2 text-sm text-slate-400">
                 {isRo
-                  ? 'Semnează un document PDF și trimite-l partenerului pentru semnare securizată cu cod OTP.'
-                  : 'Sign a PDF document and send it to your partner for secure OTP signature.'}
+                  ? 'Semnează un document PDF (până la 150 pagini) și trimite-l partenerului pentru semnare cu cod OTP.'
+                  : 'Sign a PDF document (up to 150 pages) and send it to your partner for OTP signature.'}
               </p>
             </button>
 
@@ -442,27 +498,30 @@ export default function Hero() {
 
             {!certData && (
               <div
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => !isProcessing && fileInputRef.current?.click()}
                 className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/50 p-10 text-center transition hover:border-emerald-500/60 hover:bg-slate-950"
               >
-                <Camera className="h-10 w-10 text-emerald-400" />
+                {isProcessing ? (
+                  <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
+                ) : (
+                  <Camera className="h-10 w-10 text-emerald-400" />
+                )}
                 <p className="mt-3 text-base font-bold text-white">
                   {isProcessing
-                    ? isRo
-                      ? 'Se generează apostila digitală...'
-                      : 'Generating digital apostille...'
+                    ? statusMessage || (isRo ? 'Se generează apostila digitală...' : 'Generating digital apostille...')
                     : isRo
-                    ? 'Selectează o fotografie sau un document'
-                    : 'Select a photo or document'}
+                    ? 'Încarcă fotografia (JPG, PNG, HEIC)'
+                    : 'Upload photo (JPG, PNG, HEIC)'}
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
                   {isRo
-                    ? 'Procesare 100% locală în browser · Dată, oră, GPS și SHA-256'
-                    : '100% local browser processing · Date, time, GPS, and SHA-256'}
+                    ? 'Suport complet Android & iPhone · Dată, oră, GPS și SHA-256 aplicate instant'
+                    : 'Full Android & iPhone support · Date, time, GPS, and SHA-256 stamped instantly'}
                 </p>
                 <input
                   ref={fileInputRef}
                   type="file"
+                  accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp"
                   onChange={handleFileSelected}
                   className="hidden"
                 />
@@ -475,7 +534,7 @@ export default function Hero() {
                   <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
                   <div>
                     <p className="font-bold text-white">
-                      {isRo ? 'Dovadă Digitală Generată cu Succes!' : 'Digital Proof Generated Successfully!'}
+                      {isRo ? 'Fotografie Certificată cu Succes!' : 'Photo Certified Successfully!'}
                     </p>
                     <p className="text-xs text-emerald-200">
                       ID: <span className="font-mono font-bold">{certData.certId}</span> ·{' '}
@@ -528,7 +587,7 @@ export default function Hero() {
                   className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  {isRo ? 'Certifică alt fișier sau altă fotografie' : 'Certify another file or photo'}
+                  {isRo ? 'Certifică altă fotografie' : 'Certify another photo'}
                 </button>
               </div>
             )}
@@ -553,8 +612,8 @@ export default function Hero() {
                       ? 'Semnare Contract Primit'
                       : 'Sign Received Contract'
                     : isRo
-                    ? 'Semnare Contracte Comerciale pe Email'
-                    : 'Commercial Contract Signing by Email'}
+                    ? 'Semnare Contracte Comerciale'
+                    : 'Commercial Contract Signing'}
                 </span>
               </div>
             )}
