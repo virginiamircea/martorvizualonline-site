@@ -30,7 +30,7 @@ type ActiveMode = 'select' | 'witness' | 'contract' | 'contract_lookup';
 interface CertData {
   certId: string;
   originalResult: HashResult;
-  stampedImageUrl: string;
+  stampedPreviewUrl: string;
   stampedBlob: Blob;
   finalStampedHash: string;
   gpsText: string;
@@ -69,28 +69,33 @@ export default function Hero() {
 
   const requestGpsNow = (): Promise<string> => {
     return new Promise((resolve) => {
-      if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        setGpsStatus('denied');
-        resolve(isRo ? 'Dispozitiv fără modul GPS' : 'Device without GPS module');
-        return;
-      }
-      setGpsStatus('searching');
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude;
-          const lng = pos.coords.longitude;
-          const acc = Math.round(pos.coords.accuracy);
-          const coords = `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m)`;
-          setCachedGps(coords);
-          setGpsStatus('ok');
-          resolve(coords);
-        },
-        () => {
+      try {
+        if (typeof navigator === 'undefined' || !navigator.geolocation) {
           setGpsStatus('denied');
-          resolve(isRo ? 'Locație neautorizată în browser' : 'Location not authorized in browser');
-        },
-        { enableHighAccuracy: false, timeout: 8000, maximumAge: 60000 }
-      );
+          resolve(isRo ? 'Dispozitiv fără modul GPS' : 'Device without GPS module');
+          return;
+        }
+        setGpsStatus('searching');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            const acc = Math.round(pos.coords.accuracy);
+            const coords = `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m)`;
+            setCachedGps(coords);
+            setGpsStatus('ok');
+            resolve(coords);
+          },
+          () => {
+            setGpsStatus('denied');
+            resolve(isRo ? 'Locație neautorizată în browser' : 'Location not authorized in browser');
+          },
+          { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+        );
+      } catch {
+        setGpsStatus('denied');
+        resolve(isRo ? 'Locație indisponibilă' : 'Location unavailable');
+      }
     });
   };
 
@@ -122,21 +127,24 @@ export default function Hero() {
     if (isHeic) {
       setStatusMessage(
         isRo
-          ? 'Se convertește fotografia HEIC/HEIF pentru apostilare...'
-          : 'Converting HEIC/HEIF photo for apostille...'
+          ? 'Se procesează fotografia HEIC/HEIF...'
+          : 'Processing HEIC/HEIF photo...'
       );
       try {
         const heicUrl = ['https://esm.sh', 'heic2any@0.0.4'].join('/');
-        const mod = await import(/* @vite-ignore */ heicUrl);
+        const mod = await Promise.race([
+          import(/* @vite-ignore */ heicUrl),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error('timeout')), 6000)),
+        ]);
         const heic2any = mod.default || mod;
         const converted = await heic2any({
           blob: file,
           toType: 'image/jpeg',
-          quality: 0.92,
+          quality: 0.9,
         });
         workingBlob = Array.isArray(converted) ? converted[0] : converted;
       } catch {
-        // Încercăm decodarea nativă dacă browserul suportă deja HEIC
+        // Continuă către decodare nativă sau certificat vizual
       }
     }
 
@@ -151,11 +159,17 @@ export default function Hero() {
     return new Promise((resolve) => {
       const img = new Image();
       const objectUrl = URL.createObjectURL(workingBlob);
+      const timer = setTimeout(() => {
+        URL.revokeObjectURL(objectUrl);
+        resolve(null);
+      }, 5000);
       img.onload = () => {
+        clearTimeout(timer);
         URL.revokeObjectURL(objectUrl);
         resolve(img);
       };
       img.onerror = () => {
+        clearTimeout(timer);
         URL.revokeObjectURL(objectUrl);
         resolve(null);
       };
@@ -163,13 +177,13 @@ export default function Hero() {
     });
   };
 
-  const generateStampedCanvas = (
+  const generateStampedBlob = (
     source: ImageBitmap | HTMLImageElement | null,
     certId: string,
     origResult: HashResult,
     gpsText: string,
     roTimeText: string
-  ): Promise<{ dataUrl: string; blob: Blob }> => {
+  ): Promise<Blob> => {
     return new Promise((resolve) => {
       const canvas = document.createElement('canvas');
       const ctx = canvas.getContext('2d')!;
@@ -185,10 +199,10 @@ export default function Hero() {
           : source.height
         : 0;
 
-      const targetWidth = source && srcWidth > 0 ? Math.max(1080, Math.min(srcWidth, 2200)) : 1200;
+      const targetWidth = source && srcWidth > 0 ? Math.max(960, Math.min(srcWidth, 1600)) : 1200;
       const scale = source && srcWidth > 0 ? targetWidth / srcWidth : 1;
       const imgHeight = source && srcHeight > 0 ? Math.round(srcHeight * scale) : 0;
-      const stampHeight = source && srcHeight > 0 ? 310 : 620;
+      const stampHeight = source && srcHeight > 0 ? 290 : 560;
 
       canvas.width = targetWidth;
       canvas.height = imgHeight + stampHeight;
@@ -207,17 +221,17 @@ export default function Hero() {
       ctx.fillRect(0, startY, targetWidth, stampHeight);
 
       ctx.fillStyle = '#10b981';
-      ctx.fillRect(0, startY, targetWidth, 10);
+      ctx.fillRect(0, startY, targetWidth, 8);
 
       ctx.strokeStyle = '#334155';
       ctx.lineWidth = 2;
-      ctx.strokeRect(24, startY + 24, targetWidth - 48, stampHeight - 44);
+      ctx.strokeRect(20, startY + 20, targetWidth - 40, stampHeight - 36);
 
-      const padX = 48;
-      let curY = startY + 68;
+      const padX = 40;
+      let curY = startY + 60;
 
       ctx.fillStyle = '#10b981';
-      ctx.font = 'bold 26px sans-serif';
+      ctx.font = 'bold 24px sans-serif';
       ctx.fillText(
         isRo
           ? `APOSTILĂ DIGITALĂ NOTARHASH · ID: ${certId}`
@@ -226,9 +240,9 @@ export default function Hero() {
         curY
       );
 
-      curY += 38;
+      curY += 36;
       ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 20px sans-serif';
+      ctx.font = 'bold 18px sans-serif';
       ctx.fillText(
         isRo
           ? `Dată și Oră: ${roTimeText} (RO) · ${formatUtc(origResult.timestampUtc, lang)}`
@@ -237,38 +251,37 @@ export default function Hero() {
         curY
       );
 
-      curY += 35;
+      curY += 33;
       ctx.fillStyle = '#38bdf8';
-      ctx.font = 'bold 19px sans-serif';
+      ctx.font = 'bold 18px sans-serif';
       ctx.fillText(isRo ? `Locație GPS: ${gpsText}` : `GPS Location: ${gpsText}`, padX, curY);
 
-      curY += 34;
+      curY += 32;
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '17px monospace';
+      ctx.font = '16px monospace';
       ctx.fillText(`${origResult.fileName} (${formatFileSize(origResult.fileSize, lang)})`, padX, curY);
 
-      curY += 34;
+      curY += 32;
       ctx.fillStyle = '#34d399';
-      ctx.font = 'bold 16px monospace';
+      ctx.font = 'bold 15px monospace';
       ctx.fillText(`SHA-256: ${origResult.hash}`, padX, curY);
 
       ctx.fillStyle = '#94a3b8';
-      ctx.font = '15px sans-serif';
+      ctx.font = '14px sans-serif';
       ctx.fillText(
         isRo
           ? 'Verificabil 24/7 pe notarhash.com · Semnătură electronică simplă (eIDAS)'
           : 'Verifiable 24/7 at notarhash.com · Simple electronic signature (eIDAS)',
         padX,
-        startY + stampHeight - 30
+        startY + stampHeight - 24
       );
 
       canvas.toBlob(
         (blob) => {
-          const dataUrl = canvas.toDataURL('image/png', 0.95);
-          resolve({ dataUrl, blob: blob! });
+          resolve(blob || new Blob([], { type: 'image/png' }));
         },
         'image/png',
-        0.95
+        0.92
       );
     });
   };
@@ -278,6 +291,9 @@ export default function Hero() {
     if (!file) return;
 
     setIsProcessing(true);
+    if (certData?.stampedPreviewUrl) {
+      URL.revokeObjectURL(certData.stampedPreviewUrl);
+    }
     setCertData(null);
     setStatusMessage(
       isRo ? 'Se calculează amprenta SHA-256 și se aplică apostila...' : 'Computing SHA-256 and applying apostille...'
@@ -292,34 +308,33 @@ export default function Hero() {
 
       const certId = generateCertificateId();
       const roTimeText = formatRomaniaTime(origResult.timestampUtc);
+      const blob = await generateStampedBlob(loadedSource, certId, origResult, gpsText, roTimeText);
 
-      const { dataUrl, blob } = await generateStampedCanvas(
-        loadedSource,
-        certId,
-        origResult,
-        gpsText,
-        roTimeText
-      );
       const buffer = await blob.arrayBuffer();
       const digest = await crypto.subtle.digest('SHA-256', buffer);
       const finalStampedHash = Array.from(new Uint8Array(digest))
         .map((b) => b.toString(16).padStart(2, '0'))
         .join('');
 
-      addCertificate({
-        id: certId,
-        fileName: origResult.fileName,
-        fileSize: origResult.fileSize,
-        fileHash: origResult.hash,
-        stampedHash: finalStampedHash,
-        timestampUtc: origResult.timestampUtc,
-        gps: gpsText,
-      });
+      try {
+        addCertificate({
+          id: certId,
+          fileName: origResult.fileName,
+          fileSize: origResult.fileSize,
+          fileHash: origResult.hash,
+          stampedHash: finalStampedHash,
+          timestampUtc: origResult.timestampUtc,
+          gps: gpsText,
+        });
+      } catch {
+        // Nu blocăm fluxul dacă stocarea locală este plină
+      }
 
+      const previewUrl = URL.createObjectURL(blob);
       setCertData({
         certId,
         originalResult: origResult,
-        stampedImageUrl: dataUrl,
+        stampedPreviewUrl: previewUrl,
         stampedBlob: blob,
         finalStampedHash,
         gpsText,
@@ -348,18 +363,16 @@ export default function Hero() {
         });
         return;
       } catch {
-        // Continuă cu descărcarea prin Blob URL
+        // Continuă cu descărcarea clasică prin Blob URL
       }
     }
 
-    const blobUrl = URL.createObjectURL(certData.stampedBlob);
     const a = document.createElement('a');
-    a.href = blobUrl;
+    a.href = certData.stampedPreviewUrl;
     a.download = fileName;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
   };
 
   const copyHash = (text: string) => {
@@ -546,7 +559,7 @@ export default function Hero() {
 
                 <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
                   <img
-                    src={certData.stampedImageUrl}
+                    src={certData.stampedPreviewUrl}
                     alt="Apostilă Digitală NotarHash"
                     className="mx-auto max-h-[520px] w-auto object-contain"
                   />
