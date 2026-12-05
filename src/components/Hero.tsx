@@ -18,10 +18,11 @@ import { useCertificates } from '@/lib/db';
 import ContractSigner from './ContractSigner';
 import {
   computeSha256,
+  formatFileSize,
+  formatUtc,
   generateCertificateId,
   type HashResult,
 } from '@/lib/hash';
-import { generateWitnessApostille } from '@/lib/witnessStamp';
 
 type ActiveMode = 'select' | 'witness' | 'contract' | 'contract_lookup';
 
@@ -29,11 +30,10 @@ interface CertData {
   certId: string;
   originalResult: HashResult;
   stampedImageUrl: string;
-  stampedImageFile: File | null;
+  stampedBlob: Blob;
   finalStampedHash: string;
   gpsText: string;
   roTimeText: string;
-  isImage: boolean;
 }
 
 export default function Hero() {
@@ -47,6 +47,7 @@ export default function Hero() {
   const [copied, setCopied] = useState(false);
   const [cachedGps, setCachedGps] = useState<string | null>(null);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'ok' | 'denied'>('idle');
+  const [isSignLink, setIsSignLink] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -55,6 +56,7 @@ export default function Hero() {
       const pathMatch = window.location.pathname.match(/\/(?:semneaza|sign)\/([^/]+)/);
       const hashMatch = window.location.hash.match(/(?:sign|id)=([^&]+)/);
       if (params.get('sign') || params.get('id') || pathMatch?.[1] || hashMatch?.[1]) {
+        setIsSignLink(true);
         setMode('contract_lookup');
       }
     };
@@ -65,50 +67,29 @@ export default function Hero() {
 
   const requestGpsNow = (): Promise<string> => {
     return new Promise((resolve) => {
-      try {
-        if (typeof navigator === 'undefined' || !navigator.geolocation) {
-          setGpsStatus('denied');
-          resolve(isRo ? 'Dispozitiv fără modul GPS' : 'Device without GPS module');
-          return;
-        }
-        setGpsStatus('searching');
-        navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const lat = pos?.coords?.latitude;
-            const lng = pos?.coords?.longitude;
-            const acc = pos?.coords?.accuracy ? Math.round(pos.coords.accuracy) : null;
-            if (typeof lat === 'number' && typeof lng === 'number') {
-              const coords = acc
-                ? `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m)`
-                : `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-              setCachedGps(coords);
-              setGpsStatus('ok');
-              resolve(coords);
-            } else {
-              setGpsStatus('denied');
-              resolve(isRo ? 'Coordonate indisponibile' : 'Coordinates unavailable');
-            }
-          },
-          () => {
-            setGpsStatus('denied');
-            resolve(
-              isRo
-                ? 'Neautorizată în browser (activează Locația din bara adresei)'
-                : 'Not authorized in browser (enable Location in address bar)'
-            );
-          },
-          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
-        );
-      } catch {
+      if (typeof navigator === 'undefined' || !navigator.geolocation) {
         setGpsStatus('denied');
-        resolve(isRo ? 'Locație indisponibilă' : 'Location unavailable');
+        resolve(isRo ? 'Dispozitiv fără modul GPS' : 'Device without GPS module');
+        return;
       }
+      setGpsStatus('searching');
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = Math.round(pos.coords.accuracy);
+          const coords = `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m)`;
+          setCachedGps(coords);
+          setGpsStatus('ok');
+          resolve(coords);
+        },
+        () => {
+          setGpsStatus('denied');
+          resolve(isRo ? 'Locație neautorizată în browser' : 'Location not authorized in browser');
+        },
+        { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+      );
     });
-  };
-
-  const getQuickGps = async (): Promise<string> => {
-    if (cachedGps) return cachedGps;
-    return requestGpsNow();
   };
 
   const formatRomaniaTime = (isoUtc: string): string => {
@@ -127,57 +108,124 @@ export default function Hero() {
     }
   };
 
-  const computeBlobSha256 = async (blob: Blob): Promise<string> => {
-    const buffer = await blob.arrayBuffer();
-    const digest = await crypto.subtle.digest('SHA-256', buffer);
-    return Array.from(new Uint8Array(digest))
-      .map((b) => b.toString(16).padStart(2, '0'))
-      .join('');
+  const generateStampedCanvas = (
+    img: HTMLImageElement | null,
+    certId: string,
+    origResult: HashResult,
+    gpsText: string,
+    roTimeText: string
+  ): Promise<{ dataUrl: string; blob: Blob }> => {
+    return new Promise((resolve) => {
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d')!;
+
+      const targetWidth = img ? Math.max(1080, Math.min(img.naturalWidth, 2200)) : 1200;
+      const scale = img ? targetWidth / img.naturalWidth : 1;
+      const imgHeight = img ? Math.round(img.naturalHeight * scale) : 0;
+      const stampHeight = img ? 310 : 620;
+
+      canvas.width = targetWidth;
+      canvas.height = imgHeight + stampHeight;
+
+      if (img) {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, targetWidth, imgHeight);
+        ctx.drawImage(img, 0, 0, targetWidth, imgHeight);
+      }
+
+      const startY = imgHeight;
+      ctx.fillStyle = '#0b132b';
+      ctx.fillRect(0, startY, targetWidth, stampHeight);
+
+      ctx.fillStyle = '#10b981';
+      ctx.fillRect(0, startY, targetWidth, 10);
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(24, startY + 24, targetWidth - 48, stampHeight - 44);
+
+      const padX = 48;
+      let curY = startY + 68;
+
+      ctx.fillStyle = '#10b981';
+      ctx.font = 'bold 26px sans-serif';
+      ctx.fillText(
+        isRo
+          ? `APOSTILĂ DIGITALĂ NOTARHASH · ID: ${certId}`
+          : `NOTARHASH DIGITAL APOSTILLE · ID: ${certId}`,
+        padX,
+        curY
+      );
+
+      curY += 38;
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillText(
+        isRo
+          ? `Dată și Oră: ${roTimeText} (RO) · ${formatUtc(origResult.timestampUtc, lang)}`
+          : `Date & Time: ${formatUtc(origResult.timestampUtc, lang)}`,
+        padX,
+        curY
+      );
+
+      curY += 35;
+      ctx.fillStyle = '#38bdf8';
+      ctx.font = 'bold 19px sans-serif';
+      ctx.fillText(isRo ? `Locație GPS: ${gpsText}` : `GPS Location: ${gpsText}`, padX, curY);
+
+      curY += 34;
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '17px monospace';
+      ctx.fillText(`${origResult.fileName} (${formatFileSize(origResult.fileSize, lang)})`, padX, curY);
+
+      curY += 34;
+      ctx.fillStyle = '#34d399';
+      ctx.font = 'bold 16px monospace';
+      ctx.fillText(`SHA-256: ${origResult.hash}`, padX, curY);
+
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '15px sans-serif';
+      ctx.fillText(
+        isRo
+          ? 'Verificabil 24/7 pe notarhash.com · Semnătură electronică simplă (eIDAS)'
+          : 'Verifiable 24/7 at notarhash.com · Simple electronic signature (eIDAS)',
+        padX,
+        startY + stampHeight - 30
+      );
+
+      canvas.toBlob(
+        (blob) => {
+          const dataUrl = canvas.toDataURL('image/png', 0.95);
+          resolve({ dataUrl, blob: blob! });
+        },
+        'image/png',
+        0.95
+      );
+    });
   };
 
-    const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 15 * 1024 * 1024) {
-      alert(
-        isRo
-          ? 'Fișierul depășește limita de 15 MB per certificare.'
-          : 'File exceeds the 15 MB limit per certification.'
-      );
-      return;
-    }
 
     setIsProcessing(true);
+    setCertData(null);
+
     try {
-      const [origResult, gpsText] = await Promise.all([computeSha256(file), getQuickGps()]);
+      const [origResult, gpsText] = await Promise.all([
+        computeSha256(file),
+        cachedGps ? Promise.resolve(cachedGps) : requestGpsNow(),
+      ]);
+
       const certId = generateCertificateId();
-      const lowerName = file.name.toLowerCase();
-      const isHeic =
-        file.type === 'image/heic' ||
-        file.type === 'image/heif' ||
-        lowerName.endsWith('.heic') ||
-        lowerName.endsWith('.heif');
-      const isImage = file.type.startsWith('image/') || isHeic;
+      const isImage = file.type.startsWith('image/');
       const roTimeText = formatRomaniaTime(origResult.timestampUtc);
 
       let loadedImg: HTMLImageElement | null = null;
       if (isImage) {
-        let imageBlob: Blob = file;
-        if (isHeic) {
-          try {
-            const heicUrl = ['https://esm.sh', 'heic2any@0.0.4'].join('/');
-            const mod = await import(/* @vite-ignore */ heicUrl);
-            const heic2any = mod.default || mod;
-            const converted = await heic2any({ blob: file, toType: 'image/jpeg', quality: 0.92 });
-            imageBlob = Array.isArray(converted) ? converted[0] : converted;
-          } catch {
-            // Dacă conversia nu reușește, emite certificat cu hash-ul original
-          }
-        }
-
         loadedImg = await new Promise((resolve) => {
           const img = new Image();
-          const objectUrl = URL.createObjectURL(imageBlob);
+          const objectUrl = URL.createObjectURL(file);
           img.onload = () => {
             URL.revokeObjectURL(objectUrl);
             resolve(img);
@@ -190,39 +238,72 @@ export default function Hero() {
         });
       }
 
-      const { dataUrl, blob } = await generateWitnessApostille(
+      const { dataUrl, blob } = await generateStampedCanvas(
         loadedImg,
         certId,
         origResult,
         gpsText,
-        roTimeText,
-        lang
+        roTimeText
       );
-      const finalStampedHash = await computeBlobSha256(blob);
-      const stampedImageFile = new File([blob], `NotarHash-${certId}.png`, { type: 'image/png' });
-
-      setCertData({
-        certId,
-        originalResult: origResult,
-        stampedImageUrl: dataUrl,
-        stampedImageFile,
-        finalStampedHash,
-        gpsText,
-        roTimeText,
-        isImage: Boolean(loadedImg),
-      });
+      const buffer = await blob.arrayBuffer();
+      const digest = await crypto.subtle.digest('SHA-256', buffer);
+      const finalStampedHash = Array.from(new Uint8Array(digest))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
 
       addCertificate({
         id: certId,
         fileName: origResult.fileName,
         fileSize: origResult.fileSize,
-        hash: origResult.hash,
+        fileHash: origResult.hash,
+        stampedHash: finalStampedHash,
         timestampUtc: origResult.timestampUtc,
         gps: gpsText,
+      });
+
+      setCertData({
+        certId,
+        originalResult: origResult,
+        stampedImageUrl: dataUrl,
+        stampedBlob: blob,
+        finalStampedHash,
+        gpsText,
+        roTimeText,
       });
     } finally {
       setIsProcessing(false);
     }
+  };
+
+  const handleSaveStampedImage = async () => {
+    if (!certData) return;
+    const fileName = `NotarHash-${certData.certId}.png`;
+    const file = new File([certData.stampedBlob], fileName, { type: 'image/png' });
+
+    if (
+      typeof navigator !== 'undefined' &&
+      typeof navigator.canShare === 'function' &&
+      navigator.canShare({ files: [file] })
+    ) {
+      try {
+        await navigator.share({
+          files: [file],
+          title: fileName,
+        });
+        return;
+      } catch {
+        // Continuă cu descărcarea clasică prin Blob URL
+      }
+    }
+
+    const blobUrl = URL.createObjectURL(certData.stampedBlob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(blobUrl), 5000);
   };
 
   const copyHash = (text: string) => {
@@ -231,278 +312,258 @@ export default function Hero() {
     setTimeout(() => setCopied(false), 2500);
   };
 
-  const handleSaveApostille = async () => {
-    if (!certData) return;
-    if (
-      certData.stampedImageFile &&
-      typeof navigator !== 'undefined' &&
-      typeof navigator.canShare === 'function' &&
-      navigator.canShare({ files: [certData.stampedImageFile] })
-    ) {
-      try {
-        await navigator.share({
-          files: [certData.stampedImageFile],
-          title: `NotarHash-${certData.certId}.png`,
-        });
-        return;
-      } catch {
-        // Fallback la descărcare clasică
-      }
-    }
-    const a = document.createElement('a');
-    a.href = certData.stampedImageUrl;
-    a.download = `NotarHash-${certData.certId}.png`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  };
-
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-14 text-white sm:py-20">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300">
-            <ShieldCheck className="h-4 w-4" />
-            <span>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+        {!isSignLink && (
+          <div className="mb-10 text-center">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300">
+              <ShieldCheck className="h-4 w-4" />
               {isRo
                 ? 'Conform eIDAS · Legea 214/2024 · Art. 282-284 CPC'
-                : 'Compliant with eIDAS · Law 214/2024 · Civil Proc. Code'}
+                : 'eIDAS Compliant · Law 214/2024 · Art. 282-284 CPC'}
             </span>
+            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+              {isRo
+                ? 'Dovadă digitală instantă și semnătură comercială'
+                : 'Instant digital proof and commercial signature'}
+            </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
+              {isRo
+                ? 'Alege ce dorești să faci astăzi. Totul funcționează simplu, rapid și securizat.'
+                : 'Choose what you want to do today. Everything works simply, fast, and securely.'}
+            </p>
           </div>
-
-          <h1 className="mt-5 font-serif text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            {isRo
-              ? 'Dovadă digitală instantă și semnătură comercială'
-              : 'Instant Digital Proof & Commercial Signature'}
-          </h1>
-
-          <p className="mt-4 text-base text-slate-300 sm:text-lg">
-            {isRo
-              ? 'Alege ce dorești să faci astăzi. Totul funcționează simplu, rapid și securizat.'
-              : 'Choose what you want to do today. Simple, fast, and cryptographically secured.'}
-          </p>
-        </div>
+        )}
 
         {mode === 'select' && (
-          <div className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-3">
+          <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2">
             <button
               type="button"
-              onClick={() => {
-                setMode('witness');
-                requestGpsNow();
-              }}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/80 p-7 text-left transition hover:border-emerald-500/60 hover:bg-slate-900"
+              onClick={() => setMode('witness')}
+              className="group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-900/80 p-7 text-left transition hover:border-emerald-500/60 hover:bg-slate-900"
             >
-              <div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 transition group-hover:bg-emerald-500 group-hover:text-white">
-                  <Camera className="h-6 w-6" />
-                </div>
-                <h2 className="mt-5 text-xl font-bold text-white">
-                  {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  {isRo
-                    ? 'Fixează data, ora exactă, coordonatele GPS și amprenta SHA-256 pentru fotografii (JPG, PNG, HEIC) sau documente.'
-                    : 'Lock date, exact time, GPS coordinates, and SHA-256 hash for photos (JPG, PNG, HEIC) or documents.'}
-                </p>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 transition group-hover:scale-105">
+                <Camera className="h-6 w-6" />
               </div>
-              <span className="mt-6 inline-flex items-center text-sm font-bold text-emerald-400 group-hover:translate-x-1 transition">
-                {isRo ? 'Începe certificarea →' : 'Start certification →'}
-              </span>
+              <h2 className="mt-5 text-xl font-bold text-white">
+                {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
+              </h2>
+              <p className="mt-2 text-sm text-slate-400">
+                {isRo
+                  ? 'Fixează data, ora exactă, coordonatele GPS și amprenta SHA-256 pentru fotografii sau documente.'
+                  : 'Stamp exact date, time, GPS coordinates, and SHA-256 fingerprint for photos or documents.'}
+              </p>
             </button>
 
             <button
               type="button"
               onClick={() => setMode('contract')}
-              className="group flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-900/80 p-7 text-left transition hover:border-emerald-500/60 hover:bg-slate-900"
+              className="group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-900/80 p-7 text-left transition hover:border-emerald-500/60 hover:bg-slate-900"
             >
-              <div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 transition group-hover:bg-sky-500 group-hover:text-white">
-                  <FileSignature className="h-6 w-6" />
-                </div>
-                <h2 className="mt-5 text-xl font-bold text-white">
-                  {isRo ? 'Semnare Contracte Comerciale pe Email' : 'Commercial Contract Signing by Email'}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                  {isRo
-                    ? 'Semnează un document PDF și trimite-l partenerului pentru semnare securizată cu cod OTP.'
-                    : 'Sign a PDF document and send it to your partner for secure OTP-verified signing.'}
-                </p>
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 transition group-hover:scale-105">
+                <Mail className="h-6 w-6" />
               </div>
-              <span className="mt-6 inline-flex items-center text-sm font-bold text-sky-400 group-hover:translate-x-1 transition">
-                {isRo ? 'Trimite un contract →' : 'Send a contract →'}
-              </span>
+              <h2 className="mt-5 text-xl font-bold text-white">
+                {isRo ? 'Semnare Contracte Comerciale pe Email' : 'Commercial Contract Signing by Email'}
+              </h2>
+              <p className="mt-2 text-sm text-slate-400">
+                {isRo
+                  ? 'Semnează un document PDF și trimite-l partenerului pentru semnare securizată cu cod OTP.'
+                  : 'Sign a PDF document and send it to your partner for secure OTP signature.'}
+              </p>
             </button>
 
             <button
               type="button"
               onClick={() => setMode('contract_lookup')}
-              className="group flex flex-col justify-between rounded-2xl border-2 border-emerald-500/40 bg-emerald-950/30 p-7 text-left transition hover:border-emerald-400 hover:bg-emerald-950/50"
+              className="group flex flex-col items-start rounded-2xl border border-emerald-500/40 bg-emerald-950/30 p-7 text-left transition hover:border-emerald-400 hover:bg-emerald-950/50 sm:col-span-2"
             >
-              <div>
-                <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-300 transition group-hover:bg-emerald-500 group-hover:text-white">
-                  <Mail className="h-6 w-6" />
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
+                  <FileSignature className="h-5 w-5" />
                 </div>
-                <h2 className="mt-5 text-xl font-bold text-white">
+                <h2 className="text-xl font-bold text-emerald-300">
                   {isRo ? 'Am primit un Contract de Semnat (Introdu ID)' : 'Received a Contract to Sign (Enter ID)'}
                 </h2>
-                <p className="mt-2 text-sm leading-relaxed text-slate-300">
-                  {isRo
-                    ? 'Ai primit un ID de Contract și un cod OTP pe email sau WhatsApp? Apasă aici pentru a deschide și semna documentul.'
-                    : 'Received a Contract ID and OTP code by email or WhatsApp? Click here to open and sign the document.'}
-                </p>
               </div>
-              <span className="mt-6 inline-flex items-center text-sm font-bold text-emerald-300 group-hover:translate-x-1 transition">
-                {isRo ? 'Introdu ID-ul Contractului →' : 'Enter Contract ID →'}
-              </span>
+              <p className="mt-2 text-sm text-slate-300">
+                {isRo
+                  ? 'Ai primit un ID de Contract și un cod OTP pe email sau WhatsApp? Apasă aici pentru a deschide și semna documentul.'
+                  : 'Received a Contract ID and OTP code by email or WhatsApp? Click here to open and sign the document.'}
+              </p>
             </button>
           </div>
         )}
 
-        {mode !== 'select' && (
-          <div className="mx-auto mt-8 max-w-4xl">
-            <button
-              type="button"
-              onClick={() => {
-                setMode('select');
-                setCertData(null);
-              }}
-              className="mb-6 inline-flex items-center gap-2 rounded-lg border border-slate-700 bg-slate-800/80 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-800"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              {isRo ? 'Înapoi la alegere' : 'Back to options'}
-            </button>
+                {mode === 'witness' && (
+          <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8">
+            <div className="mb-6 flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('select');
+                  setCertData(null);
+                }}
+                className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white"
+              >
+                <ArrowLeft className="h-4 w-4" />
+                {isRo ? 'Înapoi la alegere' : 'Back to selection'}
+              </button>
+              <span className="text-xs font-semibold text-emerald-400">
+                {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
+              </span>
+            </div>
 
-            {mode === 'contract' && <ContractSigner initialMode="create" />}
-            {mode === 'contract_lookup' && <ContractSigner initialMode="lookup" />}
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
+              <div className="flex items-center gap-2.5 text-sm">
+                <MapPin className="h-4 w-4 text-sky-400" />
+                <span className="text-slate-300">
+                  {cachedGps
+                    ? cachedGps
+                    : gpsStatus === 'searching'
+                    ? isRo
+                      ? 'Se detectează locația GPS...'
+                      : 'Detecting GPS location...'
+                    : isRo
+                    ? 'Locație GPS pregătită la încărcare'
+                    : 'GPS location ready on upload'}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => requestGpsNow()}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                {isRo ? 'Actualizează GPS' : 'Refresh GPS'}
+              </button>
+            </div>
 
-            {mode === 'witness' && (
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl sm:p-8">
-                <div className="mb-6 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-                      <Camera className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-bold text-white">
-                        {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
-                      </h3>
-                      <p className="text-xs text-slate-400">
-                        {isRo
-                          ? 'Fixează dovada vizuală, ora exactă și coordonatele GPS'
-                          : 'Lock visual proof, exact timestamp, and GPS coordinates'}
-                      </p>
-                    </div>
+            {!certData && (
+              <div
+                onClick={() => fileInputRef.current?.click()}
+                className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/50 p-10 text-center transition hover:border-emerald-500/60 hover:bg-slate-950"
+              >
+                <Camera className="h-10 w-10 text-emerald-400" />
+                <p className="mt-3 text-base font-bold text-white">
+                  {isProcessing
+                    ? isRo
+                      ? 'Se generează apostila digitală...'
+                      : 'Generating digital apostille...'
+                    : isRo
+                    ? 'Selectează o fotografie sau un document'
+                    : 'Select a photo or document'}
+                </p>
+                <p className="mt-1 text-xs text-slate-400">
+                  {isRo
+                    ? 'Procesare 100% locală în browser · Dată, oră, GPS și SHA-256'
+                    : '100% local browser processing · Date, time, GPS, and SHA-256'}
+                </p>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  onChange={handleFileSelected}
+                  className="hidden"
+                />
+              </div>
+            )}
+
+            {certData && (
+              <div className="space-y-6">
+                <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-200">
+                  <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
+                  <div>
+                    <p className="font-bold text-white">
+                      {isRo ? 'Dovadă Digitală Generată cu Succes!' : 'Digital Proof Generated Successfully!'}
+                    </p>
+                    <p className="text-xs text-emerald-200">
+                      ID: <span className="font-mono font-bold">{certData.certId}</span> ·{' '}
+                      <Clock className="inline h-3.5 w-3.5" /> {certData.roTimeText} ·{' '}
+                      <MapPin className="inline h-3.5 w-3.5" /> {certData.gpsText}
+                    </p>
                   </div>
+                </div>
+
+                <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
+                  <img
+                    src={certData.stampedImageUrl}
+                    alt="Apostilă Digitală NotarHash"
+                    className="mx-auto max-h-[520px] w-auto object-contain"
+                  />
+                </div>
+
+                <div className="flex flex-col gap-3 sm:flex-row">
+                  <button
+                    type="button"
+                    onClick={handleSaveStampedImage}
+                    className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+                  >
+                    <Download className="h-5 w-5" />
+                    {isRo ? 'Salvează în Fotografii / Descarcă PNG' : 'Save to Photos / Download PNG'}
+                  </button>
 
                   <button
                     type="button"
-                    onClick={requestGpsNow}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
+                    onClick={() => copyHash(certData.originalResult.hash)}
+                    className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-5 py-4 text-sm font-bold text-slate-200 transition hover:bg-slate-700"
                   >
-                    <MapPin className="h-3.5 w-3.5 text-emerald-400" />
-                    {gpsStatus === 'ok'
+                    {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
+                    {copied
                       ? isRo
-                        ? 'GPS activ'
-                        : 'GPS active'
-                      : gpsStatus === 'searching'
-                      ? isRo
-                        ? 'Se localizează...'
-                        : 'Locating...'
+                        ? 'Cod SHA-256 Copiat în Clipboard!'
+                        : 'SHA-256 Code Copied!'
                       : isRo
-                      ? 'Activează GPS'
-                      : 'Enable GPS'}
+                      ? 'Copiază Codul SHA-256'
+                      : 'Copy SHA-256 Code'}
                   </button>
                 </div>
 
-                {!certData && (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/60 p-10 text-center transition hover:border-emerald-500 hover:bg-slate-900"
-                  >
-                    <Camera className="h-10 w-10 text-emerald-400" />
-                    <p className="mt-3 text-base font-bold text-white">
-                      {isProcessing
-                        ? isRo
-                          ? 'Se calculează amprenta SHA-256 și se aplică apostila...'
-                          : 'Computing SHA-256 hash and stamping apostille...'
-                        : isRo
-                        ? 'Fă o fotografie sau încarcă JPG, PNG, HEIC (iPhone/Android) sau PDF'
-                        : 'Take a photo or upload JPG, PNG, HEIC (iPhone/Android), or PDF'}
-                    </p>
-                    <p className="mt-1.5 text-xs text-slate-400">
-                      {isRo
-                        ? 'Max. 15 MB · Procesare 100% locală în browser (fișierul nu este trimis pe server)'
-                        : 'Max. 15 MB · 100% local browser processing (file never leaves your device)'}
-                    </p>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="image/*,.heic,.heif,.pdf"
-                      onChange={handleFileSelected}
-                      className="hidden"
-                    />
-                  </div>
-                )}
-
-                {certData && (
-                  <div className="space-y-6">
-                    <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-200">
-                      <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
-                      <div>
-                        <p className="font-bold text-white">
-                          {isRo ? 'Dovadă Digitală Generată cu Succes!' : 'Digital Proof Generated Successfully!'}
-                        </p>
-                        <p className="text-xs text-emerald-200">
-                          ID: <span className="font-mono font-bold">{certData.certId}</span> ·{' '}
-                          <Clock className="inline h-3.5 w-3.5" /> {certData.roTimeText}
-                        </p>
-                      </div>
-                    </div>
-
-                    <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-                      <img
-                        src={certData.stampedImageUrl}
-                        alt="Apostilă Digitală NotarHash"
-                        className="mx-auto max-h-[520px] w-auto object-contain"
-                      />
-
-                                         <button
-                        type="button"
-                        onClick={() => copyHash(certData.originalResult.hash)}
-                        className="flex items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-800 px-5 py-3.5 text-sm font-bold text-slate-200 transition hover:bg-slate-700"
-                      >
-                        {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-                        {copied
-                          ? isRo
-                            ? 'Hash SHA-256 Copiat!'
-                            : 'SHA-256 Hash Copied!'
-                          : isRo
-                          ? 'Copiază Amprenta SHA-256'
-                          : 'Copy SHA-256 Hash'}
-                      </button>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setCertData(null);
-                        if (fileInputRef.current) fileInputRef.current.value = '';
-                      }}
-                      className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
-                    >
-                      <RefreshCw className="h-3.5 w-3.5" />
-                      {isRo ? 'Certifică alt fișier sau altă fotografie' : 'Certify another file or photo'}
-                    </button>
-                  </div>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCertData(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {isRo ? 'Certifică alt fișier sau altă fotografie' : 'Certify another file or photo'}
+                </button>
               </div>
             )}
+          </div>
+        )}
+
+        {(mode === 'contract' || mode === 'contract_lookup') && (
+          <div className="mx-auto max-w-4xl">
+            {!isSignLink && (
+              <div className="mb-6 flex items-center justify-between">
+                <button
+                  type="button"
+                  onClick={() => setMode('select')}
+                  className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white"
+                >
+                  <ArrowLeft className="h-4 w-4" />
+                  {isRo ? 'Înapoi la alegere' : 'Back to selection'}
+                </button>
+                <span className="text-sm font-semibold text-emerald-400">
+                  {mode === 'contract_lookup'
+                    ? isRo
+                      ? 'Semnare Contract Primit'
+                      : 'Sign Received Contract'
+                    : isRo
+                    ? 'Semnare Contracte Comerciale pe Email'
+                    : 'Commercial Contract Signing by Email'}
+                </span>
+              </div>
+            )}
+
+            <ContractSigner initialMode={mode === 'contract_lookup' ? 'lookup' : 'create'} />
           </div>
         )}
       </div>
     </section>
   );
 }
-
 
