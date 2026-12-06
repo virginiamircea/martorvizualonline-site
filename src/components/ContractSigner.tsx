@@ -367,7 +367,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     ctx.font = 'bold 19px sans-serif';
     ctx.fillText(`Autentificare: Cod OTP verificat (${completedSession.otpCode})`, 60, y);
 
-    y += 24;
+        y += 24;
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     ctx.strokeRect(60, y, 520, 170);
@@ -600,7 +600,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </div>
       )}
 
-      {step === 'create' && (
+            {step === 'create' && (
         <form onSubmit={handleCreateAndSend} className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -690,8 +690,70 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               />
             </div>
 
+            <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
+              <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                {isRo ? 'Date Partener (Destinatar)' : 'Partner Details (Recipient)'}
+              </p>
+              <input
+                type="text"
+                value={partnerName}
+                onChange={(e) => setPartnerName(e.target.value)}
+                placeholder={isRo ? 'Nume partener' : 'Partner full name'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+              <input
+                type="email"
+                value={partnerEmail}
+                onChange={(e) => setPartnerEmail(e.target.value)}
+                placeholder={isRo ? 'Email partener' : 'Partner email'}
+                className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
+                required
+              />
+            </div>
+          </div>
 
-                  {step === 'sent' && session && (
+          <div>
+            <div className="mb-2 flex items-center justify-between">
+              <label className="text-sm font-semibold text-slate-700">
+                {isRo ? '2. Semnătura Ta Olografă Digitală' : '2. Your Digital Handwritten Signature'}
+              </label>
+              <button
+                type="button"
+                onClick={initCanvas}
+                className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 hover:text-slate-800"
+              >
+                <Eraser className="h-3.5 w-3.5" />
+                {isRo ? 'Șterge' : 'Clear'}
+              </button>
+            </div>
+            <canvas
+              ref={canvasRef}
+              width={600}
+              height={180}
+              onMouseDown={startDraw}
+              onMouseMove={draw}
+              onMouseUp={endDraw}
+              onMouseLeave={endDraw}
+              onTouchStart={startDraw}
+              onTouchMove={draw}
+              onTouchEnd={endDraw}
+              className="h-40 w-full cursor-crosshair touch-none rounded-xl border-2 border-slate-300 bg-white"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+          >
+            {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
+            {isRo ? 'Semnează și Generează Invitația' : 'Sign & Generate Invitation'}
+          </button>
+        </form>
+      )}
+
+            {step === 'sent' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
             <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
@@ -766,7 +828,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </div>
       )}
 
-      {step === 'partner_sign' && session && (
+            {step === 'partner_sign' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -891,8 +953,29 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
                   height={180}
                   onMouseDown={startDraw}
                   onMouseMove={draw}
+                  onMouseUp={endDraw}
+                  onMouseLeave={endDraw}
+                  onTouchStart={startDraw}
+                  onTouchMove={draw}
+                  onTouchEnd={endDraw}
+                  className="h-40 w-full cursor-crosshair touch-none rounded-xl border-2 border-slate-300 bg-white"
+                />
+              </div>
 
-                      {step === 'completed' && session && (
+              <button
+                type="submit"
+                disabled={isSubmitting}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {isSubmitting ? <Loader2 className="h-5 w-5 animate-spin" /> : <CheckCircle2 className="h-5 w-5" />}
+                {isRo ? 'Semnează, Certifică și Finalizează' : 'Sign, Certify & Complete'}
+              </button>
+            </form>
+          )}
+        </div>
+      )}
+
+            {step === 'completed' && session && (
         <div className="space-y-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CheckCircle2 className="h-8 w-8" />
@@ -944,3 +1027,4 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     </div>
   );
 }
+
