@@ -552,3 +552,141 @@ export default function Hero() {
     </section>
   );
 }
+
+        <div className="mt-12">
+          <h2 className="text-center text-lg font-bold text-white sm:text-xl">
+            {isRo
+              ? 'La ce poți folosi Martorul Vizual Instant Online:'
+              : 'What you can use the Instant Online Visual Witness for:'}
+          </h2>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-rose-400">
+                <AlertTriangle className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Restricție de apropiere & Violență' : 'Restraining Order & Violence'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Dovadă foto datată și geolocalizată (GPS) în caz de încălcare a ordinului de protecție, apropiere nepermisă, urme de agresiune sau distrugere de bunuri.'
+                  : 'Dated and geolocated (GPS) photo evidence for restraining order violations, physical assault marks, or property damage.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-amber-400">
+                <Car className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Contestații amenzi & Trafic auto' : 'Traffic Fines & Car Accidents'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Proba stării drumului, indicatoare lipsă sau acoperite, poziția vehiculelor și avariile imediat după incident pentru Poliție, instanță și RCA/CASCO.'
+                  : 'Proof of road conditions, missing/obstructed signs, vehicle positions, and damage right after an incident for Police, court, and insurance.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-sky-400">
+                <HardHat className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Inspectoratul în Construcții (ISC)' : 'Construction Inspectorate & Sites'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Consemnarea lucrărilor ascunse înainte de acoperire, vicii de execuție, neconformități pe șantier și recepția etapelor de construcție.'
+                  : 'Documenting concealed works before covering, execution defects, site non-conformities, and construction milestones.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-emerald-400">
+                <Home className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Predare-primire imobile & flote' : 'Property & Fleet Handovers'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Starea locuinței sau a spațiului comercial la închiriere, indexul contoarelor și starea autovehiculelor la preluare sau predare.'
+                  : 'Condition of apartments or commercial spaces at lease start/end, utility meter readings, and vehicle condition at handover.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-purple-400">
+                <FileCheck2 className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Asigurări, daune & drepturi de autor' : 'Insurance Claims & Copyright'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Pagube produse de intemperii, colete deteriorate la livrare sau dovada datei certe și anteriorității pentru schițe, design și creații originale.'
+                  : 'Weather damage, damaged courier parcels, or proof of certified date and priority for sketches, designs, and original works.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-5">
+              <div className="flex items-center gap-2.5 text-emerald-400">
+                <Scale className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Acceptată și recunoscută în instanță' : 'Accepted & Recognized in Court'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-200">
+                {isRo
+                  ? 'Admisibilă ca mijloc material de probă și înscris pe suport informatic; instanța nu îi poate refuza admisibilitatea doar pentru că este în format electronic.'
+                  : 'Admissible as material evidence and electronic record; courts cannot deny admissibility solely because it is in electronic form.'}
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-slate-900/90 p-6">
+            <div className="flex items-center gap-2.5 text-emerald-400">
+              <Scale className="h-5 w-5 shrink-0" />
+              <h3 className="text-sm font-bold uppercase tracking-wider text-white sm:text-base">
+                {isRo
+                  ? 'Temeiul legal — Acceptată și recunoscută ca probă în instanță:'
+                  : 'Legal Basis — Accepted and Recognized as Evidence in Court:'}
+              </h3>
+            </div>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+              <li>
+                <strong className="text-emerald-300">
+                  {isRo ? 'Regulamentul (UE) nr. 910/2014 (eIDAS) – Art. 46:' : 'EU Regulation No. 910/2014 (eIDAS) – Art. 46:'}
+                </strong>{' '}
+                {isRo
+                  ? '„Unui document electronic nu i se refuză efectele juridice și admisibilitatea ca probă în procedurile judiciare doar din motivul că este în format electronic.”'
+                  : '“An electronic document shall not be denied legal effect and admissibility as evidence in legal proceedings solely on the grounds that it is in electronic form.”'}
+              </li>
+              <li>
+                <strong className="text-emerald-300">
+                  {isRo ? 'Legea nr. 214/2024 (România):' : 'Law No. 214/2024 (Romania):'}
+                </strong>{' '}
+                {isRo
+                  ? 'Reglementează utilizarea semnăturii electronice, a mărcii temporale și a serviciilor de încredere, confirmând efectele juridice și utilizarea probelor electronice în fața instanțelor.'
+                  : 'Regulates electronic signatures, timestamps, and trust services in Romania, confirming the legal effects and use of electronic evidence in court.'}
+              </li>
+              <li>
+                <strong className="text-emerald-300">
+                  {isRo
+                    ? 'Codul de Procedură Civilă (Art. 266, Art. 282–284 & Art. 341) și Codul de Procedură Penală (Art. 97 & Art. 198):'
+                    : 'Civil Procedure Code (Art. 266, Art. 282–284 & Art. 341) & Criminal Procedure Code (Art. 97 & Art. 198):'}
+                </strong>{' '}
+                {isRo
+                  ? 'Recunosc înscrisurile pe suport informatic și mijloacele materiale de probă (fotografii, date digitale) atunci când prezintă garanții serioase de integritate a conținutului (amprenta SHA-256, data/ora certă și coordonatele GPS), apreciate de instanță în ansamblul probelor.'
+                  : 'Recognize electronic records and material evidence (photographs, digital data) when they provide strong guarantees of content integrity (SHA-256 hash, certified date/time, and GPS coordinates), evaluated by the court alongside all evidence.'}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
