@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import {
   Camera,
   ShieldCheck,
@@ -6,15 +6,17 @@ import {
   MapPin,
   Clock,
   CheckCircle2,
-  ArrowLeft,
-  Mail,
   RefreshCw,
-  FileSignature,
   Loader2,
+  Scale,
+  AlertTriangle,
+  Car,
+  HardHat,
+  Home,
+  FileCheck2,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { useCertificates } from '@/lib/db';
-import ContractSigner from './ContractSigner';
 import {
   computeSha256,
   formatFileSize,
@@ -22,8 +24,6 @@ import {
   generateCertificateId,
   type HashResult,
 } from '@/lib/hash';
-
-type ActiveMode = 'select' | 'witness' | 'contract' | 'contract_lookup';
 
 interface CertData {
   certId: string;
@@ -39,29 +39,12 @@ export default function Hero() {
   const isRo = lang === 'ro';
   const { addCertificate } = useCertificates();
 
-  const [mode, setMode] = useState<ActiveMode>('select');
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [certData, setCertData] = useState<CertData | null>(null);
   const [cachedGps, setCachedGps] = useState<string | null>(null);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'ok' | 'denied'>('idle');
-  const [isSignLink, setIsSignLink] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    const checkSignLink = () => {
-      const params = new URLSearchParams(window.location.search);
-      const pathMatch = window.location.pathname.match(/\/(?:semneaza|sign)\/([^/]+)/);
-      const hashMatch = window.location.hash.match(/(?:sign|id)=([^&]+)/);
-      if (params.get('sign') || params.get('id') || pathMatch?.[1] || hashMatch?.[1]) {
-        setIsSignLink(true);
-        setMode('contract_lookup');
-      }
-    };
-    checkSignLink();
-    window.addEventListener('hashchange', checkSignLink);
-    return () => window.removeEventListener('hashchange', checkSignLink);
-  }, []);
 
   const requestGpsNow = (): Promise<string> => {
     return new Promise((resolve) => {
@@ -121,11 +104,7 @@ export default function Hero() {
       lowerName.endsWith('.heif');
 
     if (isHeic) {
-      setStatusMessage(
-        isRo
-          ? 'Se procesează fotografia HEIC/HEIF...'
-          : 'Processing HEIC/HEIF photo...'
-      );
+      setStatusMessage(isRo ? 'Se procesează fotografia HEIC/HEIF...' : 'Processing HEIC/HEIF photo...');
       try {
         const heicUrl = ['https://esm.sh', 'heic2any@0.0.4'].join('/');
         const mod = await Promise.race([
@@ -230,8 +209,8 @@ export default function Hero() {
       ctx.font = 'bold 24px sans-serif';
       ctx.fillText(
         isRo
-          ? `APOSTILĂ DIGITALĂ NOTARHASH · ID: ${certId}`
-          : `NOTARHASH DIGITAL APOSTILLE · ID: ${certId}`,
+          ? `MARTOR VIZUAL NOTARHASH · ID: ${certId}`
+          : `NOTARHASH VISUAL WITNESS · ID: ${certId}`,
         padX,
         curY
       );
@@ -266,8 +245,8 @@ export default function Hero() {
       ctx.font = '14px sans-serif';
       ctx.fillText(
         isRo
-          ? 'Verificabil 24/7 pe notarhash.com · Semnătură electronică simplă (eIDAS)'
-          : 'Verifiable 24/7 at notarhash.com · Simple electronic signature (eIDAS)',
+          ? 'Probă digitală admisibilă în instanță · Reg. UE 910/2014 (eIDAS) Art. 46 & Art. 282-284 CPC · notarhash.com'
+          : 'Admissible digital evidence in court · EU Reg. 910/2014 (eIDAS) Art. 46 · notarhash.com',
         padX,
         startY + stampHeight - 24
       );
@@ -286,13 +265,25 @@ export default function Hero() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (file.size > 10 * 1024 * 1024) {
+      alert(
+        isRo
+          ? 'Fotografia sau imaginea depășește limita maximă de 10 MB.'
+          : 'The photo or image exceeds the 10 MB maximum limit.'
+      );
+      e.target.value = '';
+      return;
+    }
+
     setIsProcessing(true);
     if (certData?.stampedPreviewUrl) {
       URL.revokeObjectURL(certData.stampedPreviewUrl);
     }
     setCertData(null);
     setStatusMessage(
-      isRo ? 'Se calculează amprenta SHA-256 și se aplică apostila...' : 'Computing SHA-256 and applying apostille...'
+      isRo
+        ? 'Se calculează amprenta SHA-256, locația GPS și se aplică apostila vizuală...'
+        : 'Computing SHA-256 fingerprint, GPS location, and applying visual apostille...'
     );
 
     try {
@@ -344,241 +335,220 @@ export default function Hero() {
   return (
     <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-14 text-white sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        {!isSignLink && (
-          <div className="mb-10 text-center">
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300">
-              <ShieldCheck className="h-4 w-4" />
-              {isRo
-                ? 'Conform eIDAS · Legea 214/2024 · Art. 282-284 CPC'
-                : 'eIDAS Compliant · Law 214/2024 · Art. 282-284 CPC'}
-            </span>
-            <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-              {isRo
-                ? 'Dovadă digitală instantă și semnătură comercială'
-                : 'Instant digital proof and commercial signature'}
-            </h1>
-            <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
-              {isRo
-                ? 'Alege ce dorești să faci astăzi. Totul funcționează simplu, rapid și securizat.'
-                : 'Choose what you want to do today. Everything works simply, fast, and securely.'}
-            </p>
+        <div className="mb-10 text-center">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300">
+            <ShieldCheck className="h-4 w-4" />
+            {isRo
+              ? 'Admisibil în Instanță · Reg. UE 910/2014 (eIDAS) Art. 46 · Art. 282-284 & 341 CPC'
+              : 'Admissible in Court · EU Reg. 910/2014 (eIDAS) Art. 46 · Art. 282-284 & 341 CPC'}
+          </span>
+          <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
+            {isRo ? 'Martor Vizual Instant Online' : 'Instant Online Visual Witness'}
+          </h1>
+          <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
+            {isRo
+              ? 'Transformă orice fotografie sau imagine într-o probă digitală cu dată certă, oră exactă, coordonate GPS și amprentă criptografică SHA-256 — tarif unic 10 LEI.'
+              : 'Turn any photo or image into digital evidence with certified date, exact time, GPS coordinates, and SHA-256 fingerprint — single rate 2 EUR.'}
+          </p>
+        </div>
+
+                <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl sm:p-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+            <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
+              <Camera className="h-5 w-5" />
+              <span>{isRo ? 'Încarcă sau fotografiază acum · 10 LEI / imagine' : 'Upload or capture now · 2 EUR / image'}</span>
+            </div>
+            <button
+              type="button"
+              onClick={requestGpsNow}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-emerald-500/50"
+            >
+              <MapPin className="h-3.5 w-3.5 text-sky-400" />
+              {gpsStatus === 'ok'
+                ? cachedGps
+                : gpsStatus === 'searching'
+                ? isRo
+                  ? 'Se caută GPS...'
+                  : 'Locating GPS...'
+                : isRo
+                ? 'Activează locația GPS'
+                : 'Enable GPS location'}
+            </button>
           </div>
-        )}
 
-        {mode === 'select' && (
-          <div className="mx-auto grid max-w-4xl gap-6 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setMode('witness')}
-              className="group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-900/80 p-7 text-left transition hover:border-emerald-500/60 hover:bg-slate-900"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 transition group-hover:scale-105">
-                <Camera className="h-6 w-6" />
-              </div>
-              <h2 className="mt-5 text-xl font-bold text-white">
-                {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
-              </h2>
-              <p className="mt-2 text-sm text-slate-400">
-                {isRo
-                  ? 'Fixează data, ora exactă, coordonatele GPS și amprenta SHA-256 pentru fotografii (JPG, PNG, HEIC).'
-                  : 'Stamp exact date, time, GPS coordinates, and SHA-256 fingerprint for photos (JPG, PNG, HEIC).'}
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMode('contract')}
-              className="group flex flex-col items-start rounded-2xl border border-slate-800 bg-slate-900/80 p-7 text-left transition hover:border-emerald-500/60 hover:bg-slate-900"
-            >
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 transition group-hover:scale-105">
-                <Mail className="h-6 w-6" />
-              </div>
-              <h2 className="mt-5 text-xl font-bold text-white">
-                {isRo ? 'Semnare Contracte Comerciale' : 'Commercial Contract Signing'}
-              </h2>
-              <p className="mt-2 text-sm text-slate-400">
-                {isRo
-                  ? 'Semnează un document PDF (până la 150 pagini) și trimite-l partenerului pentru semnare cu cod OTP.'
-                  : 'Sign a PDF document (up to 150 pages) and send it to your partner for OTP signature.'}
-              </p>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setMode('contract_lookup')}
-              className="group flex flex-col items-start rounded-2xl border border-emerald-500/40 bg-emerald-950/30 p-7 text-left transition hover:border-emerald-400 hover:bg-emerald-950/50 sm:col-span-2"
-            >
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400">
-                  <FileSignature className="h-5 w-5" />
+          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-500/40 bg-slate-950/70 p-8 text-center transition hover:border-emerald-400 hover:bg-slate-950">
+            {isProcessing ? (
+              <>
+                <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
+                <p className="mt-3 text-sm font-semibold text-white">{statusMessage}</p>
+              </>
+            ) : (
+              <>
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
+                  <Camera className="h-7 w-7" />
                 </div>
-                <h2 className="text-xl font-bold text-emerald-300">
-                  {isRo ? 'Am primit un Contract de Semnat (Introdu ID)' : 'Received a Contract to Sign (Enter ID)'}
-                </h2>
-              </div>
-              <p className="mt-2 text-sm text-slate-300">
-                {isRo
-                  ? 'Ai primit un ID de Contract și un cod OTP pe email sau WhatsApp? Apasă aici pentru a deschide și semna documentul.'
-                  : 'Received a Contract ID and OTP code by email or WhatsApp? Click here to open and sign the document.'}
-              </p>
-            </button>
-          </div>
-        )}
-
-                {mode === 'witness' && (
-          <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8">
-            <div className="mb-6 flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => {
-                  setMode('select');
-                  setCertData(null);
-                }}
-                className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                {isRo ? 'Înapoi la alegere' : 'Back to selection'}
-              </button>
-              <span className="text-xs font-semibold text-emerald-400">
-                {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
-              </span>
-            </div>
-
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/60 p-4">
-              <div className="flex items-center gap-2.5 text-sm">
-                <MapPin className="h-4 w-4 text-sky-400" />
-                <span className="text-slate-300">
-                  {cachedGps
-                    ? cachedGps
-                    : gpsStatus === 'searching'
-                    ? isRo
-                      ? 'Se detectează locația GPS...'
-                      : 'Detecting GPS location...'
-                    : isRo
-                    ? 'Locație GPS pregătită la încărcare'
-                    : 'GPS location ready on upload'}
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => requestGpsNow()}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-700"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                {isRo ? 'Actualizează GPS' : 'Refresh GPS'}
-              </button>
-            </div>
-
-            {!certData && (
-              <div
-                onClick={() => !isProcessing && fileInputRef.current?.click()}
-                className="flex cursor-pointer flex-col items-center justify-center rounded-2xl border-2 border-dashed border-slate-700 bg-slate-950/50 p-10 text-center transition hover:border-emerald-500/60 hover:bg-slate-950"
-              >
-                {isProcessing ? (
-                  <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
-                ) : (
-                  <Camera className="h-10 w-10 text-emerald-400" />
-                )}
-                <p className="mt-3 text-base font-bold text-white">
-                  {isProcessing
-                    ? statusMessage || (isRo ? 'Se generează apostila digitală...' : 'Generating digital apostille...')
-                    : isRo
-                    ? 'Încarcă fotografia (JPG, PNG, HEIC)'
-                    : 'Upload photo (JPG, PNG, HEIC)'}
+                <p className="mt-4 text-base font-bold text-white">
+                  {isRo ? 'Fă o fotografie sau alege o imagine din telefon / PC' : 'Take a photo or select an image from phone / PC'}
                 </p>
                 <p className="mt-1 text-xs text-slate-400">
                   {isRo
-                    ? 'Suport complet Android & iPhone · Dată, oră, GPS și SHA-256 aplicate instant'
-                    : 'Full Android & iPhone support · Date, time, GPS, and SHA-256 stamped instantly'}
+                    ? 'Formate acceptate: JPG, PNG, HEIC, WEBP · Capacitate maximă: 10 MB'
+                    : 'Accepted formats: JPG, PNG, HEIC, WEBP · Maximum size: 10 MB'}
                 </p>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp"
-                  onChange={handleFileSelected}
-                  className="hidden"
-                />
-              </div>
+              </>
             )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleFileSelected}
+              className="hidden"
+            />
+          </label>
 
-            {certData && (
-              <div className="space-y-6">
-                <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4 text-emerald-200">
-                  <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-400" />
-                  <div>
-                    <p className="font-bold text-white">
-                      {isRo ? 'Fotografie Certificată cu Succes!' : 'Photo Certified Successfully!'}
-                    </p>
-                    <p className="text-xs text-emerald-200">
-                      ID: <span className="font-mono font-bold">{certData.certId}</span> ·{' '}
-                      <Clock className="inline h-3.5 w-3.5" /> {certData.roTimeText} ·{' '}
-                      <MapPin className="inline h-3.5 w-3.5" /> {certData.gpsText}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="overflow-hidden rounded-xl border border-slate-700 bg-slate-950">
-                  <img
-                    src={certData.stampedPreviewUrl}
-                    alt="Apostilă Digitală NotarHash"
-                    className="mx-auto max-h-[520px] w-auto object-contain"
-                  />
-                </div>
-
-                <a
-                  href={certData.stampedPreviewUrl}
-                  download={`NotarHash-${certData.certId}.png`}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-                >
-                  <Download className="h-5 w-5" />
-                  {isRo ? 'Descarcă Fotografia Certificată (PNG)' : 'Download Certified Photo (PNG)'}
-                </a>
-
+          {certData && (
+            <div className="mt-6 space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
+              <div className="flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4" />
+                  {isRo ? `Certificat Emis · ID: ${certData.certId}` : `Certificate Issued · ID: ${certData.certId}`}
+                </span>
                 <button
                   type="button"
                   onClick={() => {
                     setCertData(null);
                     if (fileInputRef.current) fileInputRef.current.value = '';
                   }}
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-400 hover:text-white"
+                  className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  {isRo ? 'Certifică altă fotografie' : 'Certify another photo'}
+                  {isRo ? 'Fotografie nouă' : 'New photo'}
                 </button>
               </div>
-            )}
-          </div>
-        )}
 
-        {(mode === 'contract' || mode === 'contract_lookup') && (
-          <div className="mx-auto max-w-4xl">
-            {!isSignLink && (
-              <div className="mb-6 flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => setMode('select')}
-                  className="inline-flex items-center gap-2 text-sm font-medium text-slate-300 hover:text-white"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                  {isRo ? 'Înapoi la alegere' : 'Back to selection'}
-                </button>
-                <span className="text-sm font-semibold text-emerald-400">
-                  {mode === 'contract_lookup'
-                    ? isRo
-                      ? 'Semnare Contract Primit'
-                      : 'Sign Received Contract'
-                    : isRo
-                    ? 'Semnare Contracte Comerciale'
-                    : 'Commercial Contract Signing'}
-                </span>
+              <div className="grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>{certData.roTimeText} (RO)</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-sky-400" />
+                  <span>{certData.gpsText}</span>
+                </div>
               </div>
-            )}
 
-            <ContractSigner initialMode={mode === 'contract_lookup' ? 'lookup' : 'create'} />
+              <img
+                src={certData.stampedPreviewUrl}
+                alt="Certificat Martor Vizual NotarHash"
+                className="mx-auto max-h-96 rounded-lg border border-slate-800"
+              />
+
+              <a
+                href={certData.stampedPreviewUrl}
+                download={`Martor-Vizual-${certData.certId}.png`}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+              >
+                <Download className="h-4 w-4" />
+                {isRo ? 'Descarcă Imaginea Certificată (PNG)' : 'Download Certified Image (PNG)'}
+              </a>
+            </div>
+          )}
+        </div>
+
+                <div className="mt-12">
+          <h2 className="text-center text-lg font-bold text-white sm:text-xl">
+            {isRo
+              ? 'La ce poți folosi Martorul Vizual Instant Online:'
+              : 'What you can use the Instant Online Visual Witness for:'}
+          </h2>
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-rose-400">
+                <AlertTriangle className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Restricție de apropiere & Violență' : 'Restraining Order & Violence'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Dovadă foto datată și geolocalizată (GPS) în caz de încălcare a ordinului de protecție, apropiere nepermisă, urme de agresiune sau distrugere de bunuri.'
+                  : 'Dated and geolocated (GPS) photo evidence for restraining order violations, physical assault marks, or property damage.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-amber-400">
+                <Car className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Contestații amenzi & Trafic auto' : 'Traffic Fines & Car Accidents'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Proba stării drumului, indicatoare lipsă sau acoperite, poziția vehiculelor și avariile imediat după incident pentru Poliție, instanță și RCA/CASCO.'
+                  : 'Proof of road conditions, missing/obstructed signs, vehicle positions, and damage right after an incident for Police, court, and insurance.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-sky-400">
+                <HardHat className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Inspectoratul în Construcții (ISC)' : 'Construction Inspectorate & Sites'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Consemnarea lucrărilor ascunse înainte de acoperire, vicii de execuție, neconformități pe șantier și recepția etapelor de construcție.'
+                  : 'Documenting concealed works before covering, execution defects, site non-conformities, and construction milestones.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-emerald-400">
+                <Home className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Predare-primire imobile & flote' : 'Property & Fleet Handovers'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Starea locuinței sau a spațiului comercial la închiriere, indexul contoarelor și starea autovehiculelor la preluare sau predare.'
+                  : 'Condition of apartments or commercial spaces at lease start/end, utility meter readings, and vehicle condition at handover.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
+              <div className="flex items-center gap-2.5 text-purple-400">
+                <FileCheck2 className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Asigurări, daune & drepturi de autor' : 'Insurance Claims & Copyright'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                {isRo
+                  ? 'Pagube produse de intemperii, colete deteriorate la livrare sau dovada datei certe și anteriorității pentru schițe, design și creații originale.'
+                  : 'Weather damage, damaged courier parcels, or proof of certified date and priority for sketches, designs, and original works.'}
+              </p>
+            </div>
+
+            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-5">
+              <div className="flex items-center gap-2.5 text-emerald-400">
+                <Scale className="h-5 w-5 shrink-0" />
+                <h3 className="text-sm font-bold text-white">
+                  {isRo ? 'Valoare probatorie în instanță' : 'Evidentiary Value in Court'}
+                </h3>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-slate-200">
+                {isRo
+                  ? 'Admisibilă ca probă conform Reg. (UE) 910/2014 (eIDAS) Art. 46, Codului de Procedură Civilă Art. 266, 282-284 & 341, Codului de Procedură Penală Art. 97 & 198 și Legii 214/2024.'
+                  : 'Admissible as evidence under EU Reg. 910/2014 (eIDAS) Art. 46, Civil Procedure Code Art. 266, 282-284 & 341, Criminal Procedure Code Art. 97 & 198, and Law 214/2024.'}
+              </p>
+            </div>
           </div>
-        )}
+        </div>
       </div>
     </section>
   );
 }
-
