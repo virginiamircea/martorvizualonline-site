@@ -1,27 +1,48 @@
-import { Check, Camera } from 'lucide-react';
+import { useState } from 'react';
+import { Check, Camera, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 
 export default function Pricing() {
   const { lang } = useLanguage();
   const isRo = lang === 'ro';
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const features = isRo
     ? [
-        '1 fotografie sau fișier individual (max. 10 MB)',
+        '1 fotografie sau imagine individuală (max. 10 MB)',
         'Dată și oră certă (RO & UTC), coordonate GPS și amprentă SHA-256',
         'Apostilă digitală descărcabilă instant (format PNG)',
-        'Verificare publică 24/7 inclusă, fără abonament lunar',
+        'Acceptată și recunoscută ca probă în instanță · fără abonament',
       ]
     : [
-        '1 photo or individual file (max. 10 MB)',
+        '1 individual photo or image (max. 10 MB)',
         'Certified date & time (RO & UTC), GPS coordinates & SHA-256 hash',
         'Instant downloadable digital apostille (PNG format)',
-        '24/7 public verification included, no monthly subscription',
+        'Accepted & recognized as evidence in court · no subscription',
       ];
 
-  const handleSelectPlan = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    window.dispatchEvent(new CustomEvent('notarhash:select-plan', { detail: { planId: 'witness_single_10' } }));
+  const handleStartStripeCheckout = async () => {
+    setIsRedirecting(true);
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create_session',
+          origin: window.location.origin,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      alert(data.error || (isRo ? 'Nu s-a putut porni plata Stripe.' : 'Could not start Stripe payment.'));
+    } catch {
+      alert(isRo ? 'Eroare de conexiune cu serverul de plată.' : 'Payment server connection error.');
+    } finally {
+      setIsRedirecting(false);
+    }
   };
 
   return (
@@ -29,15 +50,15 @@ export default function Pricing() {
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-            {isRo ? 'Tarif unic în LEI · Fără abonament lunar' : 'Single Rate in EUR · No Monthly Subscription'}
+            {isRo ? 'Tarif unic în LEI · Fără abonament lunar' : 'Single Rate · No Monthly Subscription'}
           </span>
           <h2 className="mt-2 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">
-            {isRo ? 'Certificat Martor Digital' : 'Digital Witness Certificate'}
+            {isRo ? 'Martor Vizual Instant Online' : 'Instant Online Visual Witness'}
           </h2>
           <p className="mt-3 text-sm text-slate-600 sm:text-base">
             {isRo
-              ? 'Plătești doar atunci când ai nevoie să certifici o fotografie sau un fișier.'
-              : 'Pay only when you need to certify a photo or file.'}
+              ? 'Plătești doar atunci când ai nevoie să certifici o fotografie pe telefon (Android / iPhone).'
+              : 'Pay only when you need to certify a photo on your phone (Android / iPhone).'}
           </p>
         </div>
 
@@ -48,7 +69,7 @@ export default function Pricing() {
                 <Camera className="h-5 w-5" />
               </span>
               <h3 className="text-xl font-bold text-slate-900">
-                {isRo ? '1 Certificare Martor' : '1 Witness Certification'}
+                {isRo ? '1 Certificare Martor Vizual' : '1 Visual Witness Certification'}
               </h3>
             </div>
             <span className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-bold text-white">
@@ -57,17 +78,11 @@ export default function Pricing() {
           </div>
 
           <div className="mt-5 flex items-baseline gap-1.5">
-            <span className="text-4xl font-extrabold text-slate-900">{isRo ? '10 LEI' : '2 EUR'}</span>
+            <span className="text-4xl font-extrabold text-slate-900">10 LEI</span>
             <span className="text-sm font-medium text-slate-600">
-              {isRo ? '/ fotografie sau fișier (max. 10 MB)' : '/ photo or file (max. 10 MB)'}
+              {isRo ? '/ fotografie sau imagine (max. 10 MB)' : '/ photo or image (max. 10 MB)'}
             </span>
           </div>
-
-          <p className="mt-3 text-sm leading-relaxed text-slate-600">
-            {isRo
-              ? 'Ideal pentru dovezi foto din trafic, constatări, lucrări originale, creații sau documente individuale.'
-              : 'Ideal for traffic photo evidence, inspections, original works, creations, or individual files.'}
-          </p>
 
           <ul className="mt-6 space-y-3">
             {features.map((feat) => (
@@ -80,13 +95,16 @@ export default function Pricing() {
 
           <button
             type="button"
-            onClick={handleSelectPlan}
-            className="mt-7 w-full rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700"
+            disabled={isRedirecting}
+            onClick={handleStartStripeCheckout}
+            className="mt-7 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-base font-bold text-white shadow-md shadow-emerald-600/20 transition hover:bg-emerald-700 disabled:opacity-60"
           >
-            {isRo ? 'Certifică acum · 10 LEI' : 'Certify now · 2 EUR'}
+            {isRedirecting && <Loader2 className="h-5 w-5 animate-spin" />}
+            {isRo ? 'Plătește 10 LEI și Certifică Acum' : 'Pay 10 LEI & Certify Now'}
           </button>
         </div>
       </div>
     </section>
   );
 }
+
