@@ -41,6 +41,12 @@ interface ContractSession {
   partnerSignatureDataUrl?: string;
 }
 
+const toAscii = (str: string) =>
+  str
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^\x20-\x7E]/g, '');
+
 export default function ContractSigner({ initialMode = 'create' }: { initialMode?: 'create' | 'lookup' }) {
   const { lang } = useLanguage();
   const isRo = lang === 'ro';
@@ -70,6 +76,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const [hasReadDocument, setHasReadDocument] = useState(false);
   const [finalAuditUrl, setFinalAuditUrl] = useState<string | null>(null);
   const [finalSignedPdfUrl, setFinalSignedPdfUrl] = useState<string | null>(null);
+  const [pdfBuildError, setPdfBuildError] = useState<string | null>(null);
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const isDrawingRef = useRef(false);
@@ -184,6 +191,19 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     isDrawingRef.current = false;
   };
 
+  const ensurePdfLib = async () => {
+    let PDFLib = (window as any).PDFLib;
+    if (PDFLib) return PDFLib;
+    await new Promise<void>((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'https://jsdelivr.net';
+      s.onload = () => resolve();
+      s.onerror = () => resolve();
+      document.head.appendChild(s);
+    });
+    return (window as any).PDFLib;
+  };
+
   const handleContractFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -207,7 +227,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     }
 
     const arrayBuffer = await file.arrayBuffer();
-    const PDFLib = (window as any).PDFLib;
+    const PDFLib = await ensurePdfLib();
     if (PDFLib) {
       try {
         const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
@@ -227,23 +247,25 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       }
     }
 
+    const bytes = new Uint8Array(arrayBuffer);
+    let binary = '';
+    const chunkSize = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunkSize)));
+    }
+    const base64Pdf = `data:application/pdf;base64,${btoa(binary)}`;
+
     const res = await computeSha256(file);
+    setFileDataUrl(base64Pdf);
     setFileResult(res);
     if (!contractTitle) {
       setContractTitle(file.name.replace(/\.[^/.]+$/, ''));
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setFileDataUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleCreateAndSend = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!fileResult || !senderName || !senderEmail || !partnerName || !partnerEmail) return;
+    if (!fileResult || !fileDataUrl || !senderName || !senderEmail || !partnerName || !partnerEmail) return;
     if (!hasDrawnRef.current) {
       alert(isRo ? 'Te rugăm să desenezi semnătura ta în caseta albă.' : 'Please draw your signature first.');
       return;
@@ -261,7 +283,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         fileName: fileResult.fileName,
         fileSize: fileResult.fileSize,
         fileHash: fileResult.hash,
-        fileDataUrl: fileDataUrl || undefined,
+        fileDataUrl,
         senderName,
         senderEmail,
         senderSignedAt: new Date().toISOString(),
@@ -290,6 +312,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   };
 
   const buildAuditCertificate = async (completedSession: ContractSession) => {
+    setPdfBuildError(null);
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d')!;
     canvas.width = 1240;
@@ -333,7 +356,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     ctx.font = 'bold 17px monospace';
     ctx.fillText(`Amprentă SHA-256: ${completedSession.fileHash}`, 60, y);
 
-    const loadSig = (src: string): Promise<HTMLImageElement> =>
+        const loadSig = (src: string): Promise<HTMLImageElement> =>
       new Promise((resolve) => {
         const img = new Image();
         img.onload = () => resolve(img);
@@ -390,7 +413,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     ctx.font = 'bold 19px sans-serif';
     ctx.fillText(`Autentificare: Cod OTP verificat (${completedSession.otpCode})`, 60, y);
 
-        y += 24;
+    y += 24;
     ctx.strokeStyle = '#cbd5e1';
     ctx.lineWidth = 2;
     ctx.strokeRect(60, y, 520, 170);
@@ -423,77 +446,88 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     const auditPngDataUrl = canvas.toDataURL('image/png');
     setFinalAuditUrl(auditPngDataUrl);
 
-    try {
-      const PDFLib = (window as any).PDFLib;
-      const isPdfFile =
-        Boolean(completedSession.fileDataUrl) &&
-        (completedSession.fileDataUrl!.startsWith('data:application/pdf') ||
-          completedSession.fileName.toLowerCase().endsWith('.pdf'));
+        try {
+      const PDFLib = await ensurePdfLib();
+      if (!PDFLib) {
+        setPdfBuildError('Librăria PDF nu s-a putut încărca.');
+        setFinalSignedPdfUrl(null);
+        return;
+      }
 
-      if (PDFLib && isPdfFile && completedSession.fileDataUrl) {
-        const { PDFDocument, rgb, StandardFonts } = PDFLib;
+      if (!completedSession.fileDataUrl) {
+        setPdfBuildError('Fișierul PDF original nu a fost găsit în sesiune.');
+        setFinalSignedPdfUrl(null);
+        return;
+      }
 
-        const base64Part = completedSession.fileDataUrl.split(',')[1];
-        const binaryStr = atob(base64Part);
-        const pdfBytes = new Uint8Array(binaryStr.length);
-        for (let i = 0; i < binaryStr.length; i++) {
-          pdfBytes[i] = binaryStr.charCodeAt(i);
-        }
+      const { PDFDocument, rgb, StandardFonts } = PDFLib;
 
-        const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
-        const pages = pdfDoc.getPages();
-        const totalPages = pages.length;
+      const base64Part = completedSession.fileDataUrl.includes(',')
+        ? completedSession.fileDataUrl.split(',')[1]
+        : completedSession.fileDataUrl;
+      const binaryStr = atob(base64Part);
+      const pdfBytes = new Uint8Array(binaryStr.length);
+      for (let i = 0; i < binaryStr.length; i++) {
+        pdfBytes[i] = binaryStr.charCodeAt(i);
+      }
 
-        const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
-        const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
+      const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+      const pages = pdfDoc.getPages();
+      const totalPages = pages.length;
 
-        const senderPng = await pdfDoc.embedPng(completedSession.senderSignatureDataUrl);
-        const partnerPng = completedSession.partnerSignatureDataUrl
-          ? await pdfDoc.embedPng(completedSession.partnerSignatureDataUrl)
-          : null;
-        const auditPng = await pdfDoc.embedPng(auditPngDataUrl);
+      const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
+      const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
-        pages.forEach((page: any, idx: number) => {
-          const { width } = page.getSize();
-          const barH = 44;
-          page.drawRectangle({
-            x: 14,
-            y: 8,
-            width: width - 28,
-            height: barH,
-            color: rgb(0.95, 0.99, 0.97),
-            borderColor: rgb(0.06, 0.72, 0.5),
-            borderWidth: 1,
-          });
+      const senderPng = await pdfDoc.embedPng(completedSession.senderSignatureDataUrl);
+      const partnerPng = completedSession.partnerSignatureDataUrl
+        ? await pdfDoc.embedPng(completedSession.partnerSignatureDataUrl)
+        : null;
+      const auditPng = await pdfDoc.embedPng(auditPngDataUrl);
 
-          page.drawText(
-            `APOSTILA NOTARHASH (eIDAS) · ID: ${completedSession.contractId} · Pag. ${idx + 1}/${totalPages}`,
-            { x: 22, y: 38, size: 7.5, font: fontBold, color: rgb(0.06, 0.09, 0.16) }
-          );
-          page.drawText(
-            `SHA-256: ${completedSession.fileHash.slice(0, 34)}... · UTC: ${completedSession.partnerSignedAt || completedSession.senderSignedAt}`,
-            { x: 22, y: 26, size: 6.5, font: fontReg, color: rgb(0.2, 0.25, 0.33) }
-          );
-          page.drawText(
-            `Semnat: ${completedSession.senderName} & ${completedSession.partnerName} (OTP: ${completedSession.otpCode})`,
-            { x: 22, y: 14, size: 6.5, font: fontBold, color: rgb(0.02, 0.47, 0.34) }
-          );
+      const safeSender = toAscii(completedSession.senderName);
+      const safePartner = toAscii(completedSession.partnerName);
+      const safeTimestamp = toAscii(completedSession.partnerSignedAt || completedSession.senderSignedAt);
 
-          page.drawImage(senderPng, { x: width - 152, y: 12, width: 60, height: 34 });
-          if (partnerPng) {
-            page.drawImage(partnerPng, { x: width - 84, y: 12, width: 60, height: 34 });
-          }
+      pages.forEach((page: any, idx: number) => {
+        const { width } = page.getSize();
+        const barH = 44;
+        page.drawRectangle({
+          x: 14,
+          y: 8,
+          width: width - 28,
+          height: barH,
+          color: rgb(0.95, 0.99, 0.97),
+          borderColor: rgb(0.06, 0.72, 0.5),
+          borderWidth: 1,
         });
 
-        const auditPage = pdfDoc.addPage([595.28, 841.89]);
-        auditPage.drawImage(auditPng, { x: 20, y: 20, width: 555, height: 740 });
+        page.drawText(
+          toAscii(`APOSTILA NOTARHASH (eIDAS) · ID: ${completedSession.contractId} · Pag. ${idx + 1}/${totalPages}`),
+          { x: 22, y: 38, size: 7.5, font: fontBold, color: rgb(0.06, 0.09, 0.16) }
+        );
+        page.drawText(
+          toAscii(`SHA-256: ${completedSession.fileHash.slice(0, 34)}... · UTC: ${safeTimestamp}`),
+          { x: 22, y: 26, size: 6.5, font: fontReg, color: rgb(0.2, 0.25, 0.33) }
+        );
+        page.drawText(
+          toAscii(`Semnat: ${safeSender} & ${safePartner} (OTP: ${completedSession.otpCode})`),
+          { x: 22, y: 14, size: 6.5, font: fontBold, color: rgb(0.02, 0.47, 0.34) }
+        );
 
-        const signedPdfBytes = await pdfDoc.save();
-        const blob = new Blob([signedPdfBytes], { type: 'application/pdf' });
-        setFinalSignedPdfUrl(URL.createObjectURL(blob));
-      }
-    } catch (err) {
-      console.error('PDF stamp error:', err);
+        page.drawImage(senderPng, { x: width - 152, y: 12, width: 60, height: 34 });
+        if (partnerPng) {
+          page.drawImage(partnerPng, { x: width - 84, y: 12, width: 60, height: 34 });
+        }
+      });
+
+      const auditPage = pdfDoc.addPage([595.28, 841.89]);
+      auditPage.drawImage(auditPng, { x: 20, y: 20, width: 555, height: 740 });
+
+      const signedPdfBytes = await pdfDoc.save();
+      const blob = new Blob([signedPdfBytes], { type: 'application/pdf' });
+      setFinalSignedPdfUrl(URL.createObjectURL(blob));
+    } catch (err: any) {
+      setPdfBuildError(err?.message || 'Eroare la generarea PDF-ului semnat.');
       setFinalSignedPdfUrl(null);
     }
   };
@@ -621,7 +655,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </div>
       )}
 
-           {step === 'create' && (
+            {step === 'create' && (
         <form onSubmit={handleCreateAndSend} className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -689,7 +723,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
+                    <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-4">
               <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
                 {isRo ? 'Datele Tale (Expeditor)' : 'Your Details (Sender)'}
@@ -775,7 +809,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </form>
       )}
 
-            {step === 'sent' && session && (
+           {step === 'sent' && session && (
         <div className="space-y-6">
           <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
             <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600" />
@@ -889,15 +923,11 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
 
             {session.fileDataUrl && (
               <div className="mt-4 space-y-3">
-                {(session.fileDataUrl.startsWith('data:application/pdf') ||
-                  session.fileDataUrl.startsWith('data:image/')) && (
-                  <iframe
-                    src={session.fileDataUrl}
-                    title={session.title}
-                    className="h-72 w-full rounded-lg border border-slate-300 bg-white"
-                  />
-                )}
-
+                <iframe
+                  src={session.fileDataUrl}
+                  title={session.title}
+                  className="h-72 w-full rounded-lg border border-slate-300 bg-white"
+                />
                 <div className="flex flex-wrap gap-3">
                   <a
                     href={session.fileDataUrl}
@@ -926,7 +956,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
             )}
           </div>
 
-          {hasReadDocument && (
+                    {hasReadDocument && (
             <form onSubmit={handlePartnerSign} className="space-y-5 rounded-xl border-2 border-emerald-200 bg-white p-5">
               <span className="block text-xs font-bold uppercase tracking-wider text-emerald-700">
                 {isRo ? 'Pasul 2 din 2 · Semnează și Certifică' : 'Step 2 of 2 · Sign & Certify'}
@@ -997,7 +1027,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </div>
       )}
 
-           {step === 'completed' && session && (
+            {step === 'completed' && session && (
         <div className="space-y-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CheckCircle2 className="h-8 w-8" />
@@ -1012,6 +1042,12 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
                 : 'Download the signed PDF to your computer or phone and send it via any service you prefer.'}
             </p>
           </div>
+
+          {pdfBuildError && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
+              {pdfBuildError}
+            </div>
+          )}
 
           <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center">
             {finalSignedPdfUrl && (
