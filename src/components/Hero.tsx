@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Camera,
   ShieldCheck,
@@ -14,6 +14,7 @@ import {
   HardHat,
   Home,
   FileCheck2,
+  CreditCard,
 } from 'lucide-react';
 import { useLanguage } from '@/lib/i18n';
 import { useCertificates } from '@/lib/db';
@@ -39,12 +40,104 @@ export default function Hero() {
   const isRo = lang === 'ro';
   const { addCertificate } = useCertificates();
 
+  const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('nh_paid_credit') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
+  const [isRedirectingPayment, setIsRedirectingPayment] = useState(false);
+  const [paymentMessage, setPaymentMessage] = useState('');
+
   const [isProcessing, setIsProcessing] = useState(false);
   const [statusMessage, setStatusMessage] = useState('');
   const [certData, setCertData] = useState<CertData | null>(null);
   const [cachedGps, setCachedGps] = useState<string | null>(null);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'ok' | 'denied'>('idle');
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sessionId = params.get('stripe_session_id');
+    const canceled = params.get('payment_canceled');
+
+    if (canceled) {
+      setPaymentMessage(
+        isRo
+          ? 'Plata a fost anulată. Poți relua oricând dorești.'
+          : 'Payment was canceled. You can retry whenever you want.'
+      );
+      window.history.replaceState({}, '', window.location.pathname);
+      return;
+    }
+
+    if (sessionId) {
+      setIsVerifyingPayment(true);
+      fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify_session', sessionId }),
+      })
+        .then((r) => r.json())
+        .then((data) => {
+          if (data.ok && data.paid) {
+            setHasPaidCredit(true);
+            try {
+              sessionStorage.setItem('nh_paid_credit', '1');
+            } catch {
+              // Ignoră
+            }
+            setPaymentMessage('');
+          } else {
+            setPaymentMessage(
+              isRo
+                ? 'Plata nu a putut fi confirmată încă. Dacă ai plătit, reîncarcă pagina.'
+                : 'Payment could not be confirmed yet. If you paid, please refresh.'
+            );
+          }
+        })
+        .catch(() => {
+          setPaymentMessage(
+            isRo ? 'Eroare la verificarea plății Stripe.' : 'Error verifying Stripe payment.'
+          );
+        })
+        .finally(() => {
+          setIsVerifyingPayment(false);
+          window.history.replaceState({}, '', window.location.pathname);
+        });
+    }
+  }, [isRo]);
+
+  const handleStartStripePayment = async () => {
+    setIsRedirectingPayment(true);
+    setPaymentMessage('');
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'create_session',
+          origin: window.location.origin,
+        }),
+      });
+      const data = await res.json();
+      if (data.ok && data.url) {
+        window.location.href = data.url;
+        return;
+      }
+      setPaymentMessage(
+        data.error || (isRo ? 'Nu s-a putut iniția plata Stripe.' : 'Could not start Stripe payment.')
+      );
+    } catch {
+      setPaymentMessage(
+        isRo ? 'Eroare de conexiune cu serverul de plată.' : 'Connection error with payment server.'
+      );
+    } finally {
+      setIsRedirectingPayment(false);
+    }
+  };
 
   const requestGpsNow = (): Promise<string> => {
     return new Promise((resolve) => {
@@ -265,6 +358,11 @@ export default function Hero() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!hasPaidCredit) {
+      e.target.value = '';
+      return;
+    }
+
     if (file.size > 10 * 1024 * 1024) {
       alert(
         isRo
@@ -317,6 +415,13 @@ export default function Hero() {
         // Ignoră eroarea dacă stocarea locală este plină
       }
 
+      setHasPaidCredit(false);
+      try {
+        sessionStorage.removeItem('nh_paid_credit');
+      } catch {
+        // Ignoră
+      }
+
       const previewUrl = URL.createObjectURL(blob);
       setCertData({
         certId,
@@ -348,7 +453,7 @@ export default function Hero() {
           <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
             {isRo
               ? 'Conceput exclusiv pentru telefonul mobil (Android și iPhone). Transformă orice fotografie într-o probă digitală cu dată certă, oră exactă, GPS și amprentă SHA-256 — 10 LEI.'
-              : 'Built exclusively for mobile phones (Android and iPhone). Turn any photo into digital evidence with certified date, exact time, GPS, and SHA-256 hash — 2 EUR.'}
+              : 'Built exclusively for mobile phones (Android and iPhone). Turn any photo into digital evidence with certified date, exact time, GPS, and SHA-256 hash — 10 LEI.'}
           </p>
         </div>
 
@@ -356,7 +461,7 @@ export default function Hero() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
               <Camera className="h-5 w-5" />
-              <span>{isRo ? 'Fotografiază sau încarcă imaginea · 10 LEI' : 'Capture or upload image · 2 EUR'}</span>
+              <span>{isRo ? 'Fotografiază sau încarcă imaginea · 10 LEI' : 'Capture or upload image · 10 LEI'}</span>
             </div>
             <button
               type="button"
@@ -376,45 +481,93 @@ export default function Hero() {
             </button>
           </div>
 
-          <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-500/40 bg-slate-950/70 p-8 text-center transition hover:border-emerald-400 hover:bg-slate-950">
-            {isProcessing ? (
-              <>
-                <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
-                <p className="mt-3 text-sm font-semibold text-white">{statusMessage}</p>
-              </>
-            ) : (
-              <>
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-                  <Camera className="h-7 w-7" />
-                </div>
-                <p className="mt-4 text-base font-bold text-white sm:text-lg">
-                  {isRo
-                    ? 'Fă o fotografie cu telefonul (Android / iPhone) sau alege imaginea'
-                    : 'Take a photo with your phone (Android / iPhone) or select image'}
-                </p>
-                <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-                  {isRo
-                    ? 'Compatibil exclusiv Android & iPhone (JPG, PNG, HEIC) · max. 10 MB'
-                    : 'Exclusively for Android & iPhone (JPG, PNG, HEIC) · max. 10 MB'}
-                </p>
-                <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 sm:text-sm">
-                  <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
-                  {isRo
-                    ? 'Important: Trebuie să ai Locația (GPS) activată pe telefon înainte de utilizare.'
-                    : 'Important: Location (GPS) must be enabled on your phone before use.'}
-                </p>
-              </>
-            )}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              onChange={handleFileSelected}
-              className="hidden"
-            />
-          </label>
+          {paymentMessage && (
+            <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-center text-sm text-amber-200">
+              {paymentMessage}
+            </div>
+          )}
 
-          {certData && (
+          {isVerifyingPayment ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border border-emerald-500/30 bg-slate-950/70 p-8 text-center">
+              <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
+              <p className="mt-3 text-base font-bold text-white">
+                {isRo ? 'Se confirmă plata de 10 LEI cu Stripe...' : 'Confirming 10 LEI Stripe payment...'}
+              </p>
+            </div>
+          ) : !hasPaidCredit && !certData ? (
+            <div className="flex flex-col items-center justify-center rounded-xl border-2 border-emerald-500/40 bg-slate-950/80 p-7 text-center sm:p-9">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
+                <CreditCard className="h-7 w-7" />
+              </div>
+              <h2 className="mt-4 text-xl font-extrabold text-white sm:text-2xl">
+                {isRo
+                  ? 'Pasul 1: Achită taxa unică de 10 LEI'
+                  : 'Step 1: Pay the single fee of 10 LEI'}
+              </h2>
+              <p className="mt-2 max-w-lg text-sm text-slate-300">
+                {isRo
+                  ? 'Plată securizată cu cardul, Apple Pay sau Google Pay. Imediat după confirmare se deblochează camera / încărcarea fotografiei.'
+                  : 'Secure payment by card, Apple Pay, or Google Pay. Right after confirmation, photo capture/upload unlocks immediately.'}
+              </p>
+              <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 sm:text-sm">
+                <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
+                {isRo
+                  ? 'Important: Trebuie să ai Locația (GPS) activată pe telefon înainte de fotografiere.'
+                  : 'Important: Location (GPS) must be enabled on your phone before taking the photo.'}
+              </p>
+              <button
+                type="button"
+                disabled={isRedirectingPayment}
+                onClick={handleStartStripePayment}
+                className="mt-6 flex w-full max-w-md items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-4 text-base font-extrabold text-white shadow-lg shadow-emerald-600/25 transition hover:bg-emerald-700 disabled:opacity-60"
+              >
+                {isRedirectingPayment ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  <CreditCard className="h-5 w-5" />
+                )}
+                {isRo ? 'Plătește 10 LEI și Fotografiază Acum' : 'Pay 10 LEI & Capture Photo Now'}
+              </button>
+            </div>
+          ) : (
+            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-500/50 bg-slate-950/70 p-8 text-center transition hover:border-emerald-400 hover:bg-slate-950">
+              {isProcessing ? (
+                <>
+                  <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
+                  <p className="mt-3 text-sm font-semibold text-white">{statusMessage}</p>
+                </>
+              ) : (
+                <>
+                  <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {isRo ? 'Plată confirmată · 1 Certificare disponibilă' : 'Payment confirmed · 1 Certification ready'}
+                  </span>
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
+                    <Camera className="h-7 w-7" />
+                  </div>
+                  <p className="mt-4 text-base font-bold text-white sm:text-lg">
+                    {isRo
+                      ? 'Fă o fotografie cu telefonul (Android / iPhone) sau alege imaginea'
+                      : 'Take a photo with your phone (Android / iPhone) or select image'}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                    {isRo
+                      ? 'Compatibil exclusiv Android & iPhone (JPG, PNG, HEIC) · max. 10 MB'
+                      : 'Exclusively for Android & iPhone (JPG, PNG, HEIC) · max. 10 MB'}
+                  </p>
+                </>
+              )}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleFileSelected}
+                className="hidden"
+              />
+            </label>
+          )}
+
+                    {certData && (
             <div className="mt-6 space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
@@ -430,7 +583,7 @@ export default function Hero() {
                   className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  {isRo ? 'Fotografie nouă' : 'New photo'}
+                  {isRo ? 'Certificare nouă (10 LEI)' : 'New certification (10 LEI)'}
                 </button>
               </div>
 
@@ -463,7 +616,7 @@ export default function Hero() {
           )}
         </div>
 
-                <div className="mt-14">
+        <div className="mt-14">
           <h2 className="text-center text-xl font-extrabold text-white sm:text-2xl">
             {isRo
               ? 'La ce poți folosi Martorul Vizual Instant Online:'
@@ -513,7 +666,7 @@ export default function Hero() {
               </p>
             </div>
 
-            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+                        <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-emerald-400">
                 <Home className="h-6 w-6 shrink-0" />
                 <h3 className="text-base font-bold text-white">
@@ -556,7 +709,7 @@ export default function Hero() {
             </div>
           </div>
 
-                            <div className="mt-7 rounded-2xl border border-emerald-500/40 bg-slate-900/95 p-6 sm:p-7">
+          <div className="mt-7 rounded-2xl border border-emerald-500/40 bg-slate-900/95 p-6 sm:p-7">
             <div className="flex items-center gap-3 text-emerald-400">
               <Scale className="h-6 w-6 shrink-0" />
               <h3 className="text-base font-extrabold uppercase tracking-wider text-white sm:text-lg">
