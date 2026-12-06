@@ -336,27 +336,27 @@ export default function Hero() {
     <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 py-14 text-white sm:py-20">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 text-center">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300">
+          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300 sm:text-sm">
             <ShieldCheck className="h-4 w-4" />
             {isRo
-              ? 'Acceptată și recunoscută în instanță · Reg. UE 910/2014 (eIDAS) Art. 46 · Legea 214/2024'
-              : 'Accepted & recognized in court · EU Reg. 910/2014 (eIDAS) Art. 46 · Law 214/2024'}
+              ? 'Acceptată și recunoscută în instanță · Exclusiv Android & iPhone'
+              : 'Accepted & recognized in court · Exclusively Android & iPhone'}
           </span>
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
             {isRo ? 'Martor Vizual Instant Online' : 'Instant Online Visual Witness'}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
             {isRo
-              ? 'Transformă orice fotografie sau imagine într-o probă digitală cu dată certă, oră exactă, coordonate GPS și amprentă SHA-256 — tarif unic 10 LEI.'
-              : 'Turn any photo or image into digital evidence with certified date, exact time, GPS coordinates, and SHA-256 hash — single rate 2 EUR.'}
+              ? 'Conceput exclusiv pentru telefonul mobil (Android și iPhone). Transformă orice fotografie într-o probă digitală cu dată certă, oră exactă, GPS și amprentă SHA-256 — 10 LEI.'
+              : 'Built exclusively for mobile phones (Android and iPhone). Turn any photo into digital evidence with certified date, exact time, GPS, and SHA-256 hash — 2 EUR.'}
           </p>
         </div>
 
-                <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl sm:p-8">
+        <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl sm:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
               <Camera className="h-5 w-5" />
-              <span>{isRo ? 'Încarcă sau fotografiază acum · 10 LEI / imagine' : 'Upload or capture now · 2 EUR / image'}</span>
+              <span>{isRo ? 'Fotografiază sau încarcă imaginea · 10 LEI' : 'Capture or upload image · 2 EUR'}</span>
             </div>
             <button
               type="button"
@@ -387,13 +387,21 @@ export default function Hero() {
                 <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
                   <Camera className="h-7 w-7" />
                 </div>
-                <p className="mt-4 text-base font-bold text-white">
-                  {isRo ? 'Fă o fotografie sau alege o imagine din telefon / PC' : 'Take a photo or select an image from phone / PC'}
-                </p>
-                <p className="mt-1 text-xs text-slate-400">
+                <p className="mt-4 text-base font-bold text-white sm:text-lg">
                   {isRo
-                    ? 'Formate acceptate: JPG, PNG, HEIC, WEBP · Capacitate maximă: 10 MB'
-                    : 'Accepted formats: JPG, PNG, HEIC, WEBP · Maximum size: 10 MB'}
+                    ? 'Fă o fotografie cu telefonul (Android / iPhone) sau alege imaginea'
+                    : 'Take a photo with your phone (Android / iPhone) or select image'}
+                </p>
+                <p className="mt-1 text-xs text-slate-400 sm:text-sm">
+                  {isRo
+                    ? 'Compatibil exclusiv Android & iPhone (JPG, PNG, HEIC) · max. 10 MB'
+                    : 'Exclusively for Android & iPhone (JPG, PNG, HEIC) · max. 10 MB'}
+                </p>
+                <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 sm:text-sm">
+                  <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
+                  {isRo
+                    ? 'Important: Trebuie să ai Locația (GPS) activată pe telefon înainte de utilizare.'
+                    : 'Important: Location (GPS) must be enabled on your phone before use.'}
                 </p>
               </>
             )}
@@ -455,92 +463,92 @@ export default function Hero() {
           )}
         </div>
 
-                <div className="mt-12">
-          <h2 className="text-center text-lg font-bold text-white sm:text-xl">
+                <div className="mt-14">
+          <h2 className="text-center text-xl font-extrabold text-white sm:text-2xl">
             {isRo
               ? 'La ce poți folosi Martorul Vizual Instant Online:'
               : 'What you can use the Instant Online Visual Witness for:'}
           </h2>
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-              <div className="flex items-center gap-2.5 text-rose-400">
-                <AlertTriangle className="h-5 w-5 shrink-0" />
-                <h3 className="text-sm font-bold text-white">
-                  {isRo ? 'Restricție de apropiere & Violență' : 'Restraining Order & Violence'}
-                </h3>
-              </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
-                {isRo
-                  ? 'Dovadă foto datată și geolocalizată (GPS) în caz de încălcare a ordinului de protecție, apropiere nepermisă, urme de agresiune sau distrugere de bunuri.'
-                  : 'Dated and geolocated (GPS) photo evidence for restraining order violations, physical assault marks, or property damage.'}
-              </p>
-            </div>
-
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-              <div className="flex items-center gap-2.5 text-amber-400">
-                <Car className="h-5 w-5 shrink-0" />
-                <h3 className="text-sm font-bold text-white">
+          <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-amber-400">
+                <Car className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">
                   {isRo ? 'Contestații amenzi & Trafic auto' : 'Traffic Fines & Car Accidents'}
                 </h3>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
                 {isRo
                   ? 'Proba stării drumului, indicatoare lipsă sau acoperite, poziția vehiculelor și avariile imediat după incident pentru Poliție, instanță și RCA/CASCO.'
                   : 'Proof of road conditions, missing/obstructed signs, vehicle positions, and damage right after an incident for Police, court, and insurance.'}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-              <div className="flex items-center gap-2.5 text-sky-400">
-                <HardHat className="h-5 w-5 shrink-0" />
-                <h3 className="text-sm font-bold text-white">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-rose-400">
+                <AlertTriangle className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">
+                  {isRo ? 'Restricție de apropiere & Violență' : 'Restraining Order & Violence'}
+                </h3>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
+                {isRo
+                  ? 'Dovadă foto datată și geolocalizată (GPS) în caz de încălcare a ordinului de protecție, apropiere nepermisă, urme de agresiune sau distrugere de bunuri.'
+                  : 'Dated and geolocated (GPS) photo evidence for restraining order violations, physical assault marks, or property damage.'}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-sky-400">
+                <HardHat className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">
                   {isRo ? 'Inspectoratul în Construcții (ISC)' : 'Construction Inspectorate & Sites'}
                 </h3>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
                 {isRo
                   ? 'Consemnarea lucrărilor ascunse înainte de acoperire, vicii de execuție, neconformități pe șantier și recepția etapelor de construcție.'
                   : 'Documenting concealed works before covering, execution defects, site non-conformities, and construction milestones.'}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-              <div className="flex items-center gap-2.5 text-emerald-400">
-                <Home className="h-5 w-5 shrink-0" />
-                <h3 className="text-sm font-bold text-white">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-emerald-400">
+                <Home className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">
                   {isRo ? 'Predare-primire imobile & flote' : 'Property & Fleet Handovers'}
                 </h3>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
                 {isRo
                   ? 'Starea locuinței sau a spațiului comercial la închiriere, indexul contoarelor și starea autovehiculelor la preluare sau predare.'
                   : 'Condition of apartments or commercial spaces at lease start/end, utility meter readings, and vehicle condition at handover.'}
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-5">
-              <div className="flex items-center gap-2.5 text-purple-400">
-                <FileCheck2 className="h-5 w-5 shrink-0" />
-                <h3 className="text-sm font-bold text-white">
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-purple-400">
+                <FileCheck2 className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">
                   {isRo ? 'Asigurări, daune & drepturi de autor' : 'Insurance Claims & Copyright'}
                 </h3>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-300">
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
                 {isRo
                   ? 'Pagube produse de intemperii, colete deteriorate la livrare sau dovada datei certe și anteriorității pentru schițe, design și creații originale.'
                   : 'Weather damage, damaged courier parcels, or proof of certified date and priority for sketches, designs, and original works.'}
               </p>
             </div>
 
-            <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/30 p-5">
-              <div className="flex items-center gap-2.5 text-emerald-400">
-                <Scale className="h-5 w-5 shrink-0" />
-                <h3 className="text-sm font-bold text-white">
+            <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/40 p-6">
+              <div className="flex items-center gap-3 text-emerald-400">
+                <Scale className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">
                   {isRo ? 'Acceptată și recunoscută în instanță' : 'Accepted & Recognized in Court'}
                 </h3>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-slate-200">
+              <p className="mt-3 text-sm leading-relaxed text-slate-100">
                 {isRo
                   ? 'Admisibilă ca mijloc material de probă și înscris pe suport informatic; instanța nu îi poate refuza admisibilitatea doar pentru că este în format electronic.'
                   : 'Admissible as material evidence and electronic record; courts cannot deny admissibility solely because it is in electronic form.'}
@@ -548,16 +556,16 @@ export default function Hero() {
             </div>
           </div>
 
-                            <div className="mt-6 rounded-2xl border border-emerald-500/30 bg-slate-900/90 p-6">
-            <div className="flex items-center gap-2.5 text-emerald-400">
-              <Scale className="h-5 w-5 shrink-0" />
-              <h3 className="text-sm font-bold uppercase tracking-wider text-white sm:text-base">
+                            <div className="mt-7 rounded-2xl border border-emerald-500/40 bg-slate-900/95 p-6 sm:p-7">
+            <div className="flex items-center gap-3 text-emerald-400">
+              <Scale className="h-6 w-6 shrink-0" />
+              <h3 className="text-base font-extrabold uppercase tracking-wider text-white sm:text-lg">
                 {isRo
                   ? 'Temeiul legal — Acceptată și recunoscută ca probă în instanță:'
                   : 'Legal Basis — Accepted and Recognized as Evidence in Court:'}
               </h3>
             </div>
-            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-slate-300 sm:text-sm">
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed text-slate-200 sm:text-base">
               <li>
                 <strong className="text-emerald-300">
                   {isRo ? 'Regulamentul (UE) nr. 910/2014 (eIDAS) – Art. 46:' : 'EU Regulation No. 910/2014 (eIDAS) – Art. 46:'}
