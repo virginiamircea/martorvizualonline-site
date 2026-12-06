@@ -56,6 +56,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
   const [lookupId, setLookupId] = useState('');
   const [fileResult, setFileResult] = useState<HashResult | null>(null);
   const [fileDataUrl, setFileDataUrl] = useState<string | null>(null);
+  const [pdfPageCount, setPdfPageCount] = useState<number | null>(null);
   const [contractTitle, setContractTitle] = useState('');
   const [senderName, setSenderName] = useState('');
   const [senderEmail, setSenderEmail] = useState('');
@@ -195,15 +196,37 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
       e.target.value = '';
       return;
     }
-    if (file.size > 15 * 1024 * 1024) {
+    if (file.size > 5 * 1024 * 1024) {
       alert(
         isRo
-          ? 'Fișierul depășește limita de 15 MB (~150–500 pagini PDF).'
-          : 'File exceeds the 15 MB limit (~150–500 PDF pages).'
+          ? 'Fișierul depășește limita de 5 MB (maximum 10 pagini PDF).'
+          : 'File exceeds the 5 MB limit (maximum 10 PDF pages).'
       );
       e.target.value = '';
       return;
     }
+
+    const arrayBuffer = await file.arrayBuffer();
+    const PDFLib = (window as any).PDFLib;
+    if (PDFLib) {
+      try {
+        const pdfDoc = await PDFLib.PDFDocument.load(arrayBuffer, { ignoreEncryption: true });
+        const pagesCount = pdfDoc.getPageCount();
+        if (pagesCount > 10) {
+          alert(
+            isRo
+              ? `Documentul are ${pagesCount} pagini. Limita maximă este de 10 pagini PDF per contract.`
+              : `Document has ${pagesCount} pages. Maximum limit is 10 PDF pages per contract.`
+          );
+          e.target.value = '';
+          return;
+        }
+        setPdfPageCount(pagesCount);
+      } catch {
+        setPdfPageCount(null);
+      }
+    }
+
     const res = await computeSha256(file);
     setFileResult(res);
     if (!contractTitle) {
@@ -401,16 +424,14 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
     setFinalAuditUrl(auditPngDataUrl);
 
     try {
+      const PDFLib = (window as any).PDFLib;
       const isPdfFile =
         Boolean(completedSession.fileDataUrl) &&
         (completedSession.fileDataUrl!.startsWith('data:application/pdf') ||
           completedSession.fileName.toLowerCase().endsWith('.pdf'));
 
-      if (isPdfFile && completedSession.fileDataUrl) {
-        const pdfLibModule: any = await import(
-          /* @vite-ignore */ 'https://jsdelivr.net'
-        );
-        const { PDFDocument, rgb, StandardFonts } = pdfLibModule;
+      if (PDFLib && isPdfFile && completedSession.fileDataUrl) {
+        const { PDFDocument, rgb, StandardFonts } = PDFLib;
 
         const base64Part = completedSession.fileDataUrl.split(',')[1];
         const binaryStr = atob(base64Part);
@@ -420,6 +441,9 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         }
 
         const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+        const pages = pdfDoc.getPages();
+        const totalPages = pages.length;
+
         const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
         const fontReg = await pdfDoc.embedFont(StandardFonts.Helvetica);
 
@@ -428,9 +452,6 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
           ? await pdfDoc.embedPng(completedSession.partnerSignatureDataUrl)
           : null;
         const auditPng = await pdfDoc.embedPng(auditPngDataUrl);
-
-        const pages = pdfDoc.getPages();
-        const totalPages = pages.length;
 
         pages.forEach((page: any, idx: number) => {
           const { width } = page.getSize();
@@ -600,7 +621,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </div>
       )}
 
-            {step === 'create' && (
+           {step === 'create' && (
         <form onSubmit={handleCreateAndSend} className="space-y-6">
           <div className="flex items-center gap-3 border-b border-slate-100 pb-4">
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
@@ -626,8 +647,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
             <div>
               <label className="mb-2 block text-sm font-semibold text-slate-700">
                 {isRo
-                  ? '1. Încarcă Contractul în format PDF (obligatoriu .pdf · max 15 MB · cca. 150–500 pagini)'
-                  : '1. Upload Contract in PDF format (required .pdf · max 15 MB · approx. 150–500 pages)'}
+                  ? '1. Încarcă Contractul în format PDF (obligatoriu .pdf · max. 10 pagini · max. 5 MB)'
+                  : '1. Upload Contract in PDF format (required .pdf · max. 10 pages · max. 5 MB)'}
               </label>
               <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50 p-6 transition hover:border-emerald-500 hover:bg-emerald-50/40">
                 <Upload className="h-7 w-7 text-emerald-600" />
@@ -636,6 +657,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
                 </span>
                 {fileResult && (
                   <span className="mt-1 font-mono text-xs text-emerald-700">
+                    {pdfPageCount ? `${pdfPageCount} pagini · ` : ''}
                     SHA-256: {fileResult.hash.slice(0, 20)}... ({formatFileSize(fileResult.fileSize, lang)})
                   </span>
                 )}
@@ -649,8 +671,8 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
               </label>
               <p className="mt-2 rounded-lg border border-emerald-200 bg-emerald-50/70 px-3 py-2 text-xs text-emerald-900">
                 {isRo
-                  ? 'Documentul trebuie să fie în format PDF (.pdf). Fiecare pagină (până la 15 MB / cca. 150–500 pagini text sau 30–80 pagini scanate) primește automat apostila digitală, amprenta SHA-256 și ambele semnături.'
-                  : 'The document must be in PDF format (.pdf). Every page (up to 15 MB / approx. 150–500 text pages or 30–80 scanned pages) automatically receives the digital apostille, SHA-256 hash, and both signatures.'}
+                  ? 'Documentul trebuie să fie în format PDF (.pdf), între 1 și 10 pagini (max. 5 MB). Fiecare pagină primește automat apostila digitală, amprenta SHA-256 și ambele semnături.'
+                  : 'The document must be in PDF format (.pdf), between 1 and 10 pages (max. 5 MB). Every page automatically receives the digital apostille, SHA-256 hash, and both signatures.'}
               </p>
 
               <label className="mt-3 mb-1.5 block text-sm font-semibold text-slate-700">
@@ -975,7 +997,7 @@ export default function ContractSigner({ initialMode = 'create' }: { initialMode
         </div>
       )}
 
-            {step === 'completed' && session && (
+           {step === 'completed' && session && (
         <div className="space-y-6 text-center">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
             <CheckCircle2 className="h-8 w-8" />
