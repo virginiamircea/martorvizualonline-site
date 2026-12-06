@@ -22,13 +22,13 @@ function HowItWorksAndFaq() {
           </span>
           <h2 className="mt-2 font-serif text-2xl font-bold text-navy-900 sm:text-4xl">
             {isRo
-              ? 'Cum funcționează NotarHash în 4 pași simpli'
-              : 'How NotarHash Works in 4 Simple Steps'}
+              ? 'Cum funcționează Certificatul Martor Digital în 4 pași'
+              : 'How the Digital Witness Certificate Works in 4 Steps'}
           </h2>
           <p className="mt-3 text-sm text-slate-600 sm:text-base">
             {isRo
-              ? 'Fără conturi complicate, fără token-uri USB. Totul durează sub 2 minute, de pe calculator sau telefon.'
-              : 'No complex accounts, no USB tokens. Everything takes under 2 minutes from desktop or mobile.'}
+              ? 'Fixează data, ora exactă, locul și integritatea oricărei fotografii sau fișier în mai puțin de 30 de secunde.'
+              : 'Lock in the exact date, time, location, and integrity of any photo or file in under 30 seconds.'}
           </p>
         </div>
 
@@ -38,12 +38,12 @@ function HowItWorksAndFaq() {
               1
             </span>
             <h3 className="mt-4 font-bold text-navy-900">
-              {isRo ? 'Încarci și semnezi' : 'Upload & Sign'}
+              {isRo ? 'Faci poza sau încarci fișierul' : 'Take Photo or Upload File'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Încarci contractul PDF (până la 150 pagini / max. 15 MB), completezi datele părților și desenezi semnătura ta.'
-                : 'Upload the PDF contract (up to 150 pages / max. 15 MB), enter party details, and draw your signature.'}
+                ? 'Selectezi o fotografie sau un fișier individual (max. 10 MB) direct de pe telefon sau calculator.'
+                : 'Select a photo or individual file (max. 10 MB) directly from your phone or computer.'}
             </p>
           </div>
 
@@ -52,12 +52,12 @@ function HowItWorksAndFaq() {
               2
             </span>
             <h3 className="mt-4 font-bold text-navy-900">
-              {isRo ? 'Copiezi ID-ul și Codul OTP' : 'Copy ID & OTP Code'}
+              {isRo ? 'Amprentă SHA-256 & GPS' : 'SHA-256 & GPS Fingerprint'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Apeși butonul „Copiază Instrucțiunile + ID Contract + Cod OTP” și le trimiți partenerului pe email, WhatsApp sau SMS.'
-                : 'Click "Copy Instructions + Contract ID + OTP Code" and send them to your partner via email, WhatsApp, or SMS.'}
+                ? 'Sistemul calculează amprenta criptografică unică SHA-256 și atașează data, ora exactă (RO & UTC) și coordonatele GPS.'
+                : 'The system computes the unique SHA-256 fingerprint and attaches the exact date, time (RO & UTC), and GPS coordinates.'}
             </p>
           </div>
 
@@ -66,12 +66,12 @@ function HowItWorksAndFaq() {
               3
             </span>
             <h3 className="mt-4 font-bold text-navy-900">
-              {isRo ? 'Partenerul verifică și semnează' : 'Partner Reviews & Signs'}
+              {isRo ? 'Descarci Apostila Digitală' : 'Download Digital Apostille'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Partenerul intră pe notarhash.com, apasă „Am primit un Contract de Semnat (Introdu ID)”, citește documentul, introduce codul OTP și semnează.'
-                : 'Your partner opens notarhash.com, clicks "Received a Contract to Sign (Enter ID)", reads the document, enters the OTP code, and signs.'}
+                ? 'Primești instantaneu Certificatul Martor Digital (format PNG) cu ID unic de verificare și toate datele probatorii.'
+                : 'Instantly receive your Digital Witness Certificate (PNG format) with a unique verification ID and full evidentiary metadata.'}
             </p>
           </div>
 
@@ -80,12 +80,12 @@ function HowItWorksAndFaq() {
               4
             </span>
             <h3 className="mt-4 font-bold text-navy-900">
-              {isRo ? 'PDF certificat pe fiecare pagină' : 'PDF Certified on Every Page'}
+              {isRo ? 'Verificare Publică 24/7' : '24/7 Public Verification'}
             </h3>
             <p className="mt-2 text-xs leading-relaxed text-slate-600">
               {isRo
-                ? 'Ambele părți pot descărca exemplarul PDF final în care fiecare pagină poartă ID-ul, amprenta SHA-256 și ambele semnături, plus Certificatul de Audit.'
-                : 'Both parties can download the final PDF where every page carries the ID, SHA-256 hash, and both signatures, plus the Audit Certificate.'}
+                ? 'Oricine (asigurător, instanță, partener) poate verifica autenticitatea fișierului pe notarhash.com.'
+                : 'Anyone (insurer, court, partner) can verify the file authenticity at any time on notarhash.com.'}
             </p>
           </div>
         </div>
@@ -93,25 +93,21 @@ function HowItWorksAndFaq() {
         <div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 sm:p-6">
           <h3 className="text-sm font-bold text-emerald-950 sm:text-base">
             {isRo
-              ? 'Specificații tehnice per tranzacție / document încărcat:'
-              : 'Technical Specifications per Transaction / Uploaded Document:'}
+              ? 'Specificații tehnice per certificare:'
+              : 'Technical Specifications per Certification:'}
           </h3>
           <ul className="mt-2 grid gap-2 text-xs text-emerald-900 sm:grid-cols-3 sm:text-sm">
             <li>
               <strong>{isRo ? 'Capacitate maximă:' : 'Maximum size:'}</strong>{' '}
-              {isRo ? '15 MB per document încărcat' : '15 MB per uploaded document'}
+              {isRo ? '10 MB per fotografie sau fișier' : '10 MB per photo or file'}
             </li>
             <li>
-              <strong>{isRo ? 'Număr de pagini:' : 'Page count:'}</strong>{' '}
-              {isRo
-                ? 'Până la 150 pagini PDF (în funcție de pachet: 15, 50 sau 150 pagini)'
-                : 'Up to 150 PDF pages (depending on plan: 15, 50, or 150 pages)'}
+              <strong>{isRo ? 'Tarif unic:' : 'Single rate:'}</strong>{' '}
+              {isRo ? '10 LEI / certificare (fără abonament)' : '2 EUR / certification (no subscription)'}
             </li>
             <li>
-              <strong>{isRo ? 'Protecție completă:' : 'Full protection:'}</strong>{' '}
-              {isRo
-                ? 'Ștampilă + ambele semnături pe fiecare pagină + Certificat Audit'
-                : 'Stamp + both signatures on every page + Audit Certificate'}
+              <strong>{isRo ? 'Confidențialitate:' : 'Privacy:'}</strong>{' '}
+              {isRo ? 'Fișierul se procesează local în browser' : 'File is processed locally in your browser'}
             </li>
           </ul>
         </div>
@@ -124,39 +120,39 @@ function HowItWorksAndFaq() {
             <details className="rounded-2xl border border-slate-200 bg-white p-5" open>
               <summary className="cursor-pointer text-sm font-bold text-navy-900">
                 {isRo
-                  ? '1. Ce capacitate maximă are un document PDF la o încărcare / plată?'
-                  : '1. What is the maximum PDF file size per upload / payment?'}
+                  ? '1. Ce pot certifica cu Certificatul Martor Digital și cât costă?'
+                  : '1. What can I certify with the Digital Witness Certificate and how much does it cost?'}
               </summary>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {isRo
-                  ? 'Poți încărca un document PDF de până la 150 pagini (max. 15 MB per tranzacție), în funcție de pachetul ales: Standard (până la 15 pagini · 39 LEI), Business (până la 50 pagini · 89 LEI) sau Extins (până la 150 pagini · 179 LEI). Fiecare pagină primește automat banda de certificare cu ID-ul contractului, amprenta SHA-256 și ambele semnături.'
-                  : 'You can upload a PDF document up to 150 pages (max. 15 MB per transaction), depending on your selected plan: Standard (up to 15 pages · 39 LEI), Business (up to 50 pages · 89 LEI), or Extended (up to 150 pages · 179 LEI). Every page automatically receives the certification bar with Contract ID, SHA-256 hash, and both signatures.'}
+                  ? 'Poți certifica orice fotografie sau fișier individual (până la 10 MB per încărcare) la tariful unic de 10 LEI (2 EUR), fără abonament lunar. Primești instantaneu apostila vizuală cu dată/oră certă (RO & UTC), coordonate GPS, amprentă criptografică SHA-256 și ID unic verificabil 24/7.'
+                  : 'You can certify any individual photo or file (up to 10 MB per upload) for a single fee of 10 LEI (2 EUR), with no monthly subscription. You instantly receive the visual apostille with certified date/time (RO & UTC), GPS coordinates, SHA-256 hash, and a 24/7 verifiable ID.'}
               </p>
             </details>
 
             <details className="rounded-2xl border border-slate-200 bg-white p-5">
               <summary className="cursor-pointer text-sm font-bold text-navy-900">
                 {isRo
-                  ? '2. Are valoare legală în instanță certificatul și contractul semnat aici?'
-                  : '2. Do the certificate and contract signed here have legal value in court?'}
+                  ? '2. Cum demonstrează Certificatul Martor Digital că fotografia sau fișierul nu a fost modificat?'
+                  : '2. How does the Digital Witness Certificate prove that the photo or file was not altered?'}
               </summary>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {isRo
-                  ? 'Da. Conform Regulamentului (UE) nr. 910/2014 (eIDAS), Legii nr. 214/2024 privind semnătura electronică și Art. 282–284 din Codul de Procedură Civilă, unei semnături electronice simple sau atestări de integritate nu i se pot refuza efectele juridice și admisibilitatea ca probă în instanță doar pentru că este în format electronic.'
-                  : 'Yes. Under EU Regulation 910/2014 (eIDAS), Law no. 214/2024, and Art. 282–284 of the Civil Procedure Code, a simple electronic signature or integrity attestation cannot be denied legal effect or admissibility as evidence in court solely because it is in electronic form.'}
+                  ? 'Fiecare fișier primește o amprentă matematică unică SHA-256. Dacă se modifică măcar un singur pixel sau caracter din fișierul original, amprenta SHA-256 se schimbă complet și verificarea pe notarhash.com semnalează imediat modificarea.'
+                  : 'Every file receives a unique SHA-256 mathematical fingerprint. If even a single pixel or character in the original file is changed, the SHA-256 hash changes completely and verification on notarhash.com immediately flags the alteration.'}
               </p>
             </details>
 
             <details className="rounded-2xl border border-slate-200 bg-white p-5">
               <summary className="cursor-pointer text-sm font-bold text-navy-900">
                 {isRo
-                  ? '3. Unde îl pot folosi și unde NU îl pot folosi?'
-                  : '3. Where can I use it and where can I NOT use it?'}
+                  ? '3. În ce situații practice este util Certificatul Martor Digital?'
+                  : '3. In what practical situations is the Digital Witness Certificate useful?'}
               </summary>
               <p className="mt-2.5 text-xs leading-relaxed text-slate-600 sm:text-sm">
                 {isRo
-                  ? 'Îl poți folosi pentru contracte comerciale, prestări servicii, procese-verbale, acorduri NDA, dovezi foto/video (accidente trafic, constatări) și drepturi de autor. NU îl poți folosi pentru depuneri la instituții publice care cer semnătură calificată (ANAF / SPV / e-Factura, ONRC, SEAP) sau acte autentice notariale.'
-                  : 'You can use it for commercial contracts, service agreements, handover reports, NDAs, photo/video evidence, and copyright. You CANNOT use it for public institutions requiring a qualified signature (ANAF, ONRC, SEAP) or notarized deeds.'}
+                  ? 'Este ideal pentru dovezi foto imediate în caz de accidente rutiere sau daune auto, procese-verbale de predare-primire locuințe/echipamente, constatări pe șantier, protecția drepturilor de autor (schițe, texte, cod, design) și fixarea datei certe pentru orice document.'
+                  : 'It is ideal for immediate photo evidence in traffic accidents or vehicle damage, property/equipment handover inspections, construction site logs, copyright protection (sketches, texts, code, designs), and establishing a certified date for any file.'}
               </p>
             </details>
           </div>
@@ -196,4 +192,3 @@ export function App() {
 }
 
 export default App;
-
