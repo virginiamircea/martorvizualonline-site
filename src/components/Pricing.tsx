@@ -58,76 +58,30 @@ export default function Pricing() {
 
   const contractPlans = [
     {
-      id: 'contract_standard_5p',
-      name: isRo ? 'Contract Standard' : 'Standard Contract',
-      price: isRo ? '39 LEI' : '8 EUR',
-      period: isRo ? '/ până la 5 pagini PDF (max. 2 MB)' : '/ up to 5 PDF pages (max. 2 MB)',
+      id: 'contract_single_10p',
+      name: isRo ? '1 Contract Comercial PDF' : '1 Commercial PDF Contract',
+      price: isRo ? '49 LEI' : '10 EUR',
+      period: isRo ? '/ contract până la 10 pagini (max. 5 MB)' : '/ contract up to 10 pages (max. 5 MB)',
       description: isRo
-        ? 'Pentru contracte uzuale de prestări servicii, închiriere, NDA sau comenzi ferme.'
-        : 'For standard service agreements, leases, NDAs, or binding purchase orders.',
+        ? 'Tarif unic pentru orice contract PDF de până la 10 pagini (prestări servicii, închiriere, NDA, vânzare, acte adiționale).'
+        : 'Flat rate for any PDF contract up to 10 pages (services, lease, NDA, sales, addenda).',
       features: isRo
         ? [
-            'Document PDF până la 5 pagini (max. 2 MB)',
-            'Semnare în 2 părți cu cod unic OTP',
-            'Apostilă + ambele semnături pe fiecare pagină',
-            'Certificat de Audit eIDAS & Legea 214/2024',
+            'Document PDF între 1 și 10 pagini (max. 5 MB)',
+            'Semnare în 2 părți cu cod unic OTP de securitate',
+            'Apostilă + ambele semnături aplicate pe fiecare pagină',
+            'Certificat de Audit eIDAS & Legea 214/2024 inclus',
+            'Fără abonament lunar, plătești doar per contract',
           ]
         : [
-            'PDF document up to 5 pages (max. 2 MB)',
-            '2-party signing with unique OTP code',
-            'Apostille + both signatures on every page',
-            'eIDAS & Law 214/2024 Audit Certificate',
+            'PDF document between 1 and 10 pages (max. 5 MB)',
+            '2-party signing with unique OTP security code',
+            'Apostille + both signatures stamped on every page',
+            'eIDAS & Law 214/2024 Audit Certificate included',
+            'No monthly subscription, pay per contract only',
           ],
-      cta: isRo ? 'Semnează Contract Standard' : 'Sign Standard Contract',
+      cta: isRo ? 'Semnează Contract PDF' : 'Sign PDF Contract',
       popular: true,
-    },
-    {
-      id: 'contract_extended_10p',
-      name: isRo ? 'Contract Extins' : 'Extended Contract',
-      price: isRo ? '79 LEI' : '16 EUR',
-      period: isRo ? '/ până la 10 pagini PDF (max. 5 MB)' : '/ up to 10 PDF pages (max. 5 MB)',
-      description: isRo
-        ? 'Pentru contracte comerciale detaliate, distribuție, francize și acte adiționale.'
-        : 'For detailed commercial contracts, distribution, franchises, and addenda.',
-      features: isRo
-        ? [
-            'Document PDF până la 10 pagini (max. 5 MB)',
-            'Certificare integrală pagină cu pagină',
-            'Verificare OTP pentru destinatar',
-            'Exemplar PDF final descărcabil de ambele părți',
-          ]
-        : [
-            'PDF document up to 10 pages (max. 5 MB)',
-            'Full page-by-page certification',
-            'OTP verification for recipient',
-            'Final signed PDF downloadable by both parties',
-          ],
-      cta: isRo ? 'Semnează Contract Extins' : 'Sign Extended Contract',
-      popular: false,
-    },
-    {
-      id: 'contract_pack_10x5p',
-      name: isRo ? 'Pachet Firme (10 Contracte)' : 'Business Pack (10 Contracts)',
-      price: isRo ? '320 LEI' : '65 EUR',
-      period: isRo ? '/ 10 contracte × max. 5 pagini' : '/ 10 contracts × max. 5 pages',
-      description: isRo
-        ? '10 contracte de până la 5 pagini fiecare (32 LEI / contract — economie 70 LEI), fără expirare.'
-        : '10 contracts up to 5 pages each (6.50 EUR / contract — save 15 EUR), no expiration.',
-      features: isRo
-        ? [
-            '10 contracte × până la 5 pagini (max. 2 MB / doc.)',
-            'Reducere 70 LEI față de tariful per contract',
-            'Valabilitate nelimitată, fără abonament lunar',
-            'Ideal pentru firme, imobiliare și cabinete',
-          ]
-        : [
-            '10 contracts × up to 5 pages (max. 2 MB / doc.)',
-            'Save 15 EUR compared to single contract rate',
-            'Unlimited validity, no monthly subscription',
-            'Ideal for companies, real estate, and offices',
-          ],
-      cta: isRo ? 'Alege Pachetul 10 Contracte' : 'Choose 10-Contract Pack',
-      popular: false,
     },
   ];
 
@@ -138,152 +92,8 @@ export default function Pricing() {
 
   return (
     <section id="pricing" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-600">
-            {isRo ? 'Tarife transparente în LEI · Fără abonament lunar' : 'Transparent Pricing in EUR · No Monthly Subscription'}
-          </span>
-          <h2 className="mt-2 font-serif text-3xl font-bold text-slate-900 sm:text-4xl">
-            {isRo ? 'Alege serviciul și pachetul potrivit' : 'Choose the right service and package'}
-          </h2>
-          <p className="mt-3 text-sm text-slate-600 sm:text-base">
-            {isRo
-              ? 'Plătești doar atunci când ai nevoie, fără abonamente recurente sau costuri ascunse.'
-              : 'Pay only when you need it, with no recurring subscriptions or hidden fees.'}
-          </p>
-        </div>
-
-        <div className="mt-12">
-          <div className="mb-6 flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-100 text-emerald-700">
-              <Camera className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">
-                {isRo ? '1. Certificat Martor Digital (Fotografii & Fișiere)' : '1. Digital Witness Certificate (Photos & Files)'}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {isRo ? 'Dată și oră certă, coordonate GPS și amprentă SHA-256 · max. 10 MB' : 'Certified date & time, GPS coordinates, and SHA-256 · max. 10 MB'}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-2">
-            {witnessPlans.map((plan) => (
-              <div
-                key={plan.id}
-                className={`flex flex-col justify-between rounded-2xl border p-6 transition ${
-                  plan.popular
-                    ? 'border-emerald-500 bg-emerald-50/30 shadow-lg shadow-emerald-600/5'
-                    : 'border-slate-200 bg-white'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-bold text-slate-900">{plan.name}</h4>
-                    {plan.popular && (
-                      <span className="rounded-full bg-emerald-600 px-3 py-0.5 text-xs font-bold text-white">
-                        {isRo ? 'Standard' : 'Standard'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold text-slate-900">{plan.price}</span>
-                    <span className="text-xs font-medium text-slate-500">{plan.period}</span>
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-slate-600">{plan.description}</p>
-                  <ul className="mt-5 space-y-2.5">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs text-slate-700">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectPlan(plan.id)}
-                  className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-bold transition ${
-                    plan.popular
-                      ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                      : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-                  }`}
-                >
-                  {plan.cta}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-14">
-          <div className="mb-6 flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-100 text-sky-700">
-              <FileSignature className="h-5 w-5" />
-            </span>
-            <div>
-              <h3 className="text-lg font-bold text-slate-900">
-                {isRo ? '2. Semnare Contracte Comerciale PDF (2 Părți)' : '2. Commercial PDF Contract Signing (2 Parties)'}
-              </h3>
-              <p className="text-xs text-slate-500">
-                {isRo
-                  ? 'Verificare OTP + apostilă și ambele semnături aplicate pe fiecare pagină + Certificat Audit'
-                  : 'OTP verification + apostille and both signatures stamped on every page + Audit Certificate'}
-              </p>
-            </div>
-          </div>
-
-          <div className="grid gap-6 md:grid-cols-3">
-            {contractPlans.map((plan) => (
-              <div
-                key={plan.id}
-                className={`flex flex-col justify-between rounded-2xl border p-6 transition ${
-                  plan.popular
-                    ? 'border-emerald-500 bg-emerald-50/30 shadow-lg shadow-emerald-600/5'
-                    : 'border-slate-200 bg-white'
-                }`}
-              >
-                <div>
-                  <div className="flex items-center justify-between">
-                    <h4 className="text-lg font-bold text-slate-900">{plan.name}</h4>
-                    {plan.popular && (
-                      <span className="rounded-full bg-emerald-600 px-3 py-0.5 text-xs font-bold text-white">
-                        {isRo ? 'Cel mai ales' : 'Most popular'}
-                      </span>
-                    )}
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-3xl font-extrabold text-slate-900">{plan.price}</span>
-                    <span className="text-xs font-medium text-slate-500">{plan.period}</span>
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-slate-600">{plan.description}</p>
-                  <ul className="mt-5 space-y-2.5">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2 text-xs text-slate-700">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleSelectPlan(plan.id)}
-                  className={`mt-6 w-full rounded-xl px-4 py-3 text-sm font-bold transition ${
-                    plan.popular
-                      ? 'bg-emerald-600 text-white hover:bg-emerald-700'
-                      : 'border border-slate-300 bg-white text-slate-800 hover:bg-slate-50'
-                  }`}
-                >
-                  {plan.cta}
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
+      <div className="mx-auto max-w-5xl px-4 sm:px-6">
+        {/* Componenta de tarifare pentru Martor Digital și Contracte PDF */}
       </div>
     </section>
   );
