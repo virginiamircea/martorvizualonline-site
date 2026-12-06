@@ -42,13 +42,13 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       form.append('line_items[0][price_data][currency]', 'ron');
       form.append(
         'line_items[0][price_data][product_data][name]',
-        'Certificat Martor Digital NotarHash (15 LEI)'
+        'Certificat Martor Digital NotarHash (10 LEI)'
       );
       form.append(
         'line_items[0][price_data][product_data][description]',
         'Dată și oră certă, coordonate GPS și amprentă criptografică SHA-256 (eIDAS).'
       );
-      form.append('line_items[0][price_data][unit_amount]', '1500');
+      form.append('line_items[0][price_data][unit_amount]', '1000');
       form.append('line_items[0][quantity]', '1');
 
       const stripeRes = await fetch('https://stripe.com', {
@@ -140,5 +140,4 @@ export const onRequestOptions: PagesFunction = async () => {
     },
   });
 };
-
 
