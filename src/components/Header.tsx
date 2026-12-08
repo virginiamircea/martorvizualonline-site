@@ -1,5 +1,5 @@
 import { Globe, ShieldCheck } from 'lucide-react';
-import { useLanguage, type Lang } from '@/lib/i18n';
+import { useLanguage, isMartorVizualDomain, type Lang } from '@/lib/i18n';
 
 interface HeaderProps {
   onLegal: (kind: 'terms' | 'privacy') => void;
@@ -7,6 +7,7 @@ interface HeaderProps {
 
 export default function Header({ onLegal }: HeaderProps) {
   const { t, lang, setLang } = useLanguage();
+  const isMv = isMartorVizualDomain();
 
   const navItems = [
     { href: '#how-it-works', label: t.navHowItWorks },
@@ -35,7 +36,15 @@ export default function Header({ onLegal }: HeaderProps) {
             <ShieldCheck className="h-5 w-5 text-navy-900" />
           </span>
           <span className="font-serif text-lg font-bold tracking-tight text-white">
-            Notar<span className="text-gold-400">Hash</span>
+            {isMv ? (
+              <>
+                Martor<span className="text-gold-400">Vizual.ro</span>
+              </>
+            ) : (
+              <>
+                Notar<span className="text-gold-400">Hash</span>
+              </>
+            )}
           </span>
         </a>
 
@@ -52,11 +61,13 @@ export default function Header({ onLegal }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 p-1">
-            <Globe className="ml-1 h-3.5 w-3.5 text-slate-400" />
-            {langButton('ro', 'RO')}
-            {langButton('en', 'EN')}
-          </div>
+          {!isMv && (
+            <div className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 p-1">
+              <Globe className="ml-1 h-3.5 w-3.5 text-slate-400" />
+              {langButton('ro', 'RO')}
+              {langButton('en', 'EN')}
+            </div>
+          )}
           <button
             onClick={() => onLegal('terms')}
             className="hidden rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:block"
