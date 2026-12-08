@@ -13,7 +13,7 @@ function HowItWorksAndFaq() {
   const { lang } = useLanguage();
   const isMv = isMartorVizualDomain();
   const isRo = isMv || lang === 'ro';
-  const siteName = isMv ? 'martorvizual.ro' : 'notarhash.com';
+  const siteName = isMv ? 'martorvizualonline.ro' : 'notarhash.com';
 
   return (
     <section id="how-it-works" className="border-t border-slate-200 bg-slate-50 py-16 sm:py-24">
@@ -34,69 +34,35 @@ function HowItWorksAndFaq() {
           </p>
         </div>
 
-                {/* Grilă cu 4 pași: 1. Încarcă foto, 2. Amprentă SHA-256 & GPS, 3. Apostilă Digitală, 4. Verificare 24/7 */}
-        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            {
-              step: '1',
-              titleRo: 'Încarcă fotografia/imaginea',
-              titleEn: 'Upload Photo / Image',
-              descRo: 'Selectezi fotografia sau imaginea din telefon (format HEIC, JPG, PNG · max. 10 MB).',
-              descEn: 'Select the photo or image from your phone (HEIC, JPG, PNG format · max. 10 MB).'
-            },
-            {
-              step: '2',
-              titleRo: 'Amprentă SHA-256 & GPS',
-              titleEn: 'SHA-256 & GPS Fingerprint',
-              descRo: 'Sistemul calculează amprenta criptografică unică SHA-256 și atașează data, ora exactă (RO & UTC) și coordonatele GPS.',
-              descEn: 'The system computes the unique SHA-256 fingerprint and attaches the exact date, time (RO & UTC), and GPS coordinates.'
-            },
-            {
-              step: '3',
-              titleRo: 'Descarci Apostila Digitală',
-              titleEn: 'Download Digital Apostille',
-              descRo: 'Primești instantaneu Certificatul Martor Digital (format PNG) cu ID unic de verificare și toate datele probatorii.',
-              descEn: 'Instantly receive your Digital Witness Certificate (PNG format) with a unique verification ID and full evidentiary metadata.'
-            },
-            {
-              step: '4',
-              titleRo: 'Verificare Publică 24/7',
-              titleEn: '24/7 Public Verification',
-              descRo: `Oricine (asigurător, instanță, partener) poate verifica autenticitatea imaginii pe ${siteName}.`,
-              descEn: `Anyone (insurer, court, partner) can verify the image authenticity at any time on ${siteName}.`
-            }
-          ].map((item) => (
-            <div key={item.step} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
-                {item.step}
-              </span>
-              <h3 className="mt-4 font-bold text-navy-900">
-                {isRo ? item.titleRo : item.titleEn}
-              </h3>
-              <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                {isRo ? item.descRo : item.descEn}
-              </p>
-            </div>
-          ))}
-        </div>
+       {/* Grid cu 4 pași: 1. Upload, 2. SHA-256 & GPS, 3. Descărcare Apostilă, 4. Verificare Publică */}
+<div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+  {[
+    { step: 1, titleRo: 'Încarcă fotografia/imaginea', titleEn: 'Upload Photo / Image', descRo: 'Selectezi fotografia sau imaginea din telefon (format HEIC, JPG, PNG · max. 10 MB).', descEn: 'Select the photo or image from your phone (HEIC, JPG, PNG format · max. 10 MB).' },
+    { step: 2, titleRo: 'Amprentă SHA-256 & GPS', titleEn: 'SHA-256 & GPS Fingerprint', descRo: 'Sistemul calculează amprenta criptografică unică SHA-256 și atașează data, ora exactă (RO & UTC) și coordonatele GPS.', descEn: 'The system computes the unique SHA-256 fingerprint and attaches the exact date, time (RO & UTC), and GPS coordinates.' },
+    { step: 3, titleRo: 'Descarci Apostila Digitală', titleEn: 'Download Digital Apostille', descRo: 'Primești instantaneu Certificatul Martor Digital (format PNG) cu ID unic de verificare și toate datele probatorii.', descEn: 'Instantly receive your Digital Witness Certificate (PNG format) with a unique verification ID and full evidentiary metadata.' },
+    { step: 4, titleRo: 'Verificare Publică 24/7', titleEn: '24/7 Public Verification', descRo: `Oricine (asigurător, instanță, partener) poate verifica autenticitatea imaginii pe ${siteName}.`, descEn: `Anyone (insurer, court, partner) can verify the image authenticity at any time on ${siteName}.` }
+  ].map((item) => (
+    <div key={item.step} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+      <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+        {item.step}
+      </span>
+      <h3 className="mt-4 font-bold text-navy-900">{isRo ? item.titleRo : item.titleEn}</h3>
+      <p className="mt-2 text-xs leading-relaxed text-slate-600">{isRo ? item.descRo : item.descEn}</p>
+    </div>
+  ))}
+</div>
 
-        {/* Specificații tehnice */}
-        <div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 sm:p-6">
-          <h3 className="text-sm font-bold text-emerald-950 sm:text-base">
-            {isRo ? 'Specificații tehnice per certificare:' : 'Technical Specifications per Certification:'}
-          </h3>
-          <ul className="mt-2 grid gap-2 text-xs text-emerald-900 sm:grid-cols-3 sm:text-sm">
-            <li>
-              <strong>{isRo ? 'Formate & Capacitate:' : 'Formats & Size:'}</strong> HEIC, JPG, PNG · max. 10 MB
-            </li>
-            <li>
-              <strong>{isRo ? 'Tarif unic:' : 'Single rate:'}</strong> {isRo ? '10 LEI / certificare (fără abonament)' : '10 LEI / certification (no subscription)'}
-            </li>
-            <li>
-              <strong>{isRo ? 'Confidențialitate:' : 'Privacy:'}</strong> {isRo ? 'Imaginea se procesează local în telefon' : 'Image is processed locally on your phone'}
-            </li>
-          </ul>
-        </div>
+{/* Secțiune specificații tehnice */}
+<div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 sm:p-6">
+  <h3 className="text-sm font-bold text-emerald-950 sm:text-base">
+    {isRo ? 'Specificații tehnice per certificare:' : 'Technical Specifications per Certification:'}
+  </h3>
+  <ul className="mt-2 grid gap-2 text-xs text-emerald-900 sm:grid-cols-3 sm:text-sm">
+    <li><strong>{isRo ? 'Formate & Capacitate:' : 'Formats & Size:'}</strong> HEIC, JPG, PNG · max. 10 MB</li>
+    <li><strong>{isRo ? 'Tarif unic:' : 'Single rate:'}</strong> {isRo ? '10 LEI / certificare (fără abonament)' : '10 LEI / certification (no subscription)'}</li>
+    <li><strong>{isRo ? 'Confidențialitate:' : 'Privacy:'}</strong> {isRo ? 'Imaginea se procesează local în telefon' : 'Image is processed locally on your phone'}</li>
+  </ul>
+</div>
 
                 <div id="faq" className="mx-auto mt-16 max-w-3xl">
           <h3 className="text-center font-serif text-2xl font-bold text-navy-900">
