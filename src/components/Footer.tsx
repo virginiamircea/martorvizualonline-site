@@ -1,4 +1,4 @@
-import { FileText, Lock, ShieldCheck } from 'lucide-react';
+import { FileText, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { useLanguage, isMartorVizualDomain } from '@/lib/i18n';
 
 interface FooterProps {
@@ -8,6 +8,7 @@ interface FooterProps {
 export default function Footer({ onLegal }: FooterProps) {
   const { t } = useLanguage();
   const isMv = isMartorVizualDomain();
+  const contactEmail = isMv ? 'contact@martorvizualonline.ro' : 'contact@notarhash.com';
 
   const productLinks = [
     { href: '#how-it-works', label: t.navHowItWorks },
@@ -39,10 +40,19 @@ export default function Footer({ onLegal }: FooterProps) {
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
               {t.footerTagline}
             </p>
-            <p className="mt-4 inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300">
-              <Lock className="h-3.5 w-3.5 text-emerald-400" />
-              {t.footerCompliance}
-            </p>
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <span className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300">
+                <Lock className="h-3.5 w-3.5 text-emerald-400" />
+                {t.footerCompliance}
+              </span>
+              <a
+                href={`mailto:${contactEmail}`}
+                className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-slate-300 transition-colors hover:border-gold-400/50 hover:text-gold-400"
+              >
+                <Mail className="h-3.5 w-3.5 text-gold-400" />
+                {contactEmail}
+              </a>
+            </div>
           </div>
 
           <div>
@@ -82,6 +92,15 @@ export default function Footer({ onLegal }: FooterProps) {
                   <Lock className="h-3.5 w-3.5" />
                   {t.footerPrivacy}
                 </button>
+              </li>
+              <li>
+                <a
+                  href={`mailto:${contactEmail}`}
+                  className="inline-flex items-center gap-2 text-sm text-slate-400 transition-colors hover:text-gold-400"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  {contactEmail}
+                </a>
               </li>
             </ul>
           </div>
