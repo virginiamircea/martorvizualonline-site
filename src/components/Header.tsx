@@ -38,7 +38,7 @@ export default function Header({ onLegal }: HeaderProps) {
           <span className="font-serif text-lg font-bold tracking-tight text-white">
             {isMv ? (
               <>
-                Martor<span className="text-gold-400">Vizual.ro</span>
+                Martor<span className="text-gold-400">VizualOnline.ro</span>
               </>
             ) : (
               <>
@@ -79,4 +79,3 @@ export default function Header({ onLegal }: HeaderProps) {
     </header>
   );
 }
-
