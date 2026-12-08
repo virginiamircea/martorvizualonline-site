@@ -1,7 +1,11 @@
 import React, { useState } from 'react';
 import { ShieldCheck, FileCheck, AlertCircle, Upload, Search } from 'lucide-react';
+import { isMartorVizualDomain } from '@/lib/i18n';
 
 export const Verification: React.FC = () => {
+  const isMv = isMartorVizualDomain();
+  const brandName = isMv ? 'MartorVizualOnline.ro' : 'NotarHash';
+
   const [fileHash, setFileHash] = useState<string>('');
   const [expectedHash, setExpectedHash] = useState<string>('');
   const [fileName, setFileName] = useState<string>('');
@@ -36,7 +40,7 @@ export const Verification: React.FC = () => {
   const isMatch = hasBothHashes && normalizedFileHash === normalizedExpectedHash;
 
   return (
-    <section id="verificare" className="py-16 px-4 bg-slate-900 border-t border-slate-800">
+    <section id="verify" className="py-16 px-4 bg-slate-900 border-t border-slate-800">
       <div className="max-w-4xl mx-auto">
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium mb-4">
@@ -44,18 +48,21 @@ export const Verification: React.FC = () => {
             Verificare Independentă 100% Locală
           </div>
           <h2 className="text-3xl font-bold text-white mb-4">
-            Verifică Autenticitatea unui Document
+            {isMv ? 'Verifică Autenticitatea unei Fotografii / Imagini' : 'Verifică Autenticitatea unui Document'}
           </h2>
           <p className="text-slate-400 max-w-2xl mx-auto">
-            Încarcă fișierul original și lipește amprenta SHA-256 din certificatul tău NotarHash.
-            Fișierul nu părăsește niciodată dispozitivul tău.
+            {isMv
+              ? `Încarcă fotografia sau imaginea originală din telefon și lipește amprenta SHA-256 din certificatul tău ${brandName}. Imaginea nu părăsește niciodată dispozitivul tău.`
+              : `Încarcă fișierul original și lipește amprenta SHA-256 din certificatul tău ${brandName}. Fișierul nu părăsește niciodată dispozitivul tău.`}
           </p>
         </div>
 
         <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl space-y-6">
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">
-              1. Selectează fișierul pe care dorești să îl verifici
+              {isMv
+                ? '1. Selectează fotografia sau imaginea pe care dorești să o verifici'
+                : '1. Selectează fișierul pe care dorești să îl verifici'}
             </label>
             <label className="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-600 hover:border-emerald-500 rounded-xl cursor-pointer bg-slate-900/50 transition-colors">
               <div className="flex flex-col items-center justify-center pt-5 pb-6">
@@ -64,14 +71,23 @@ export const Verification: React.FC = () => {
                   {fileName ? (
                     <span className="font-semibold text-emerald-400">{fileName}</span>
                   ) : (
-                    <span>Click pentru a alege fișierul din computer sau telefon</span>
+                    <span>
+                      {isMv
+                        ? 'Click pentru a alege fotografia sau imaginea din telefon'
+                        : 'Click pentru a alege fișierul din computer sau telefon'}
+                    </span>
                   )}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  Orice format: PDF, DOCX, JPG, MP4, ZIP etc.
+                  {isMv ? 'Format foto: HEIC, JPG, PNG' : 'Orice format: PDF, DOCX, JPG, MP4, ZIP etc.'}
                 </p>
               </div>
-              <input type="file" className="hidden" onChange={handleFileChange} />
+              <input
+                type="file"
+                accept={isMv ? 'image/*' : undefined}
+                className="hidden"
+                onChange={handleFileChange}
+              />
             </label>
           </div>
 
@@ -121,11 +137,12 @@ export const Verification: React.FC = () => {
                   <FileCheck className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="font-semibold text-emerald-400">
-                      DOCUMENT AUTENTIC ȘI NEMODIFICAT
+                      {isMv ? 'FOTOGRAFIE / IMAGINE AUTENTICĂ ȘI NEMODIFICATĂ' : 'DOCUMENT AUTENTIC ȘI NEMODIFICAT'}
                     </h4>
                     <p className="text-sm mt-1">
-                      Amprenta criptografică a fișierului corespunde 100% cu codul introdus.
-                      Fișierul nu a suferit nicio modificare (nici măcar un singur bit).
+                      {isMv
+                        ? 'Amprenta criptografică a imaginii corespunde 100% cu codul introdus. Imaginea nu a suferit nicio modificare (nici măcar un singur pixel).'
+                        : 'Amprenta criptografică a fișierului corespunde 100% cu codul introdus. Fișierul nu a suferit nicio modificare (nici măcar un singur bit).'}
                     </p>
                   </div>
                 </>
@@ -137,8 +154,9 @@ export const Verification: React.FC = () => {
                       ATENȚIE: AMPRENTELE NU CORESPUND
                     </h4>
                     <p className="text-sm mt-1">
-                      Fișierul selectat diferă de cel pentru care a fost emis codul SHA-256 sau
-                      codul introdus conține o eroare.
+                      {isMv
+                        ? 'Imaginea selectată diferă de cea pentru care a fost emis codul SHA-256 sau codul introdus conține o eroare.'
+                        : 'Fișierul selectat diferă de cel pentru care a fost emis codul SHA-256 sau codul introdus conține o eroare.'}
                     </p>
                   </div>
                 </>
@@ -150,3 +168,4 @@ export const Verification: React.FC = () => {
     </section>
   );
 };
+
