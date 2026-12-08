@@ -27,7 +27,7 @@ export default function Footer({ onLegal }: FooterProps) {
               <span className="font-serif text-lg font-bold text-white">
                 {isMv ? (
                   <>
-                    Martor<span className="text-gold-400">Vizual.ro</span>
+                    Martor<span className="text-gold-400">VizualOnline.ro</span>
                   </>
                 ) : (
                   <>
@@ -90,7 +90,7 @@ export default function Footer({ onLegal }: FooterProps) {
         <div className="mt-12 border-t border-white/10 pt-6">
           <p className="text-xs leading-relaxed text-slate-500">{t.footerDisclaimer}</p>
           <p className="mt-3 text-xs text-slate-500">
-            © {new Date().getFullYear()} {isMv ? 'MartorVizual.ro · H & Q SATBOOK S.R.L' : 'NotarHash.com'} · {t.footerCompliance}
+            © {new Date().getFullYear()} {isMv ? 'MartorVizualOnline.ro · H & Q SATBOOK S.R.L' : 'NotarHash.com'} · {t.footerCompliance}
           </p>
         </div>
       </div>
