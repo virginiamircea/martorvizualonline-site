@@ -115,7 +115,7 @@ export interface Translations {
 }
 
 const isMv = isMartorVizualDomain();
-const brandName = isMv ? 'MartorVizual.ro' : 'NotarHash';
+const brandName = isMv ? 'MartorVizualOnline.ro' : 'NotarHash';
 
 const ro: Translations = {
   navHowItWorks: 'Cum funcționează',
