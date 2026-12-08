@@ -9,7 +9,6 @@ import LegalModal, { type ModalKind } from '@/components/LegalModal';
 import { LanguageProvider, useLanguage, isMartorVizualDomain } from '@/lib/i18n';
 import { useCertificates } from '@/lib/db';
 
-// Componenta HowItWorksAndFaq include secțiunea în 4 pași și specificațiile tehnice (HEIC, JPG, PNG · max. 10 MB)
 function HowItWorksAndFaq() {
   const { lang } = useLanguage();
   const isMv = isMartorVizualDomain();
@@ -18,12 +17,88 @@ function HowItWorksAndFaq() {
 
   return (
     <section id="how-it-works" className="border-t border-slate-200 bg-slate-50 py-16 sm:py-24">
-      {/* Secțiune ghid rapid în 4 pași și specificații tehnice */}
-    </section>
-  );
-}
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            {isRo ? 'Ghid rapid · 100% online' : 'Quick Guide · 100% Online'}
+          </span>
+          <h2 className="mt-2 font-serif text-2xl font-bold text-navy-900 sm:text-4xl">
+            {isRo
+              ? 'Cum funcționează Certificatul Martor Digital în 4 pași'
+              : 'How the Digital Witness Certificate Works in 4 Steps'}
+          </h2>
+          <p className="mt-3 text-sm text-slate-600 sm:text-base">
+            {isRo
+              ? 'Fixează data, ora exactă, locul și integritatea oricărei fotografii sau imagini din telefon în mai puțin de 30 de secunde.'
+              : 'Lock in the exact date, time, location, and integrity of any photo or image from your phone in under 30 seconds.'}
+          </p>
+        </div>
 
-        <div id="faq" className="mx-auto mt-16 max-w-3xl">
+                {/* Grilă cu 4 pași: 1. Încarcă foto, 2. Amprentă SHA-256 & GPS, 3. Apostilă Digitală, 4. Verificare 24/7 */}
+        <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              step: '1',
+              titleRo: 'Încarcă fotografia/imaginea',
+              titleEn: 'Upload Photo / Image',
+              descRo: 'Selectezi fotografia sau imaginea din telefon (format HEIC, JPG, PNG · max. 10 MB).',
+              descEn: 'Select the photo or image from your phone (HEIC, JPG, PNG format · max. 10 MB).'
+            },
+            {
+              step: '2',
+              titleRo: 'Amprentă SHA-256 & GPS',
+              titleEn: 'SHA-256 & GPS Fingerprint',
+              descRo: 'Sistemul calculează amprenta criptografică unică SHA-256 și atașează data, ora exactă (RO & UTC) și coordonatele GPS.',
+              descEn: 'The system computes the unique SHA-256 fingerprint and attaches the exact date, time (RO & UTC), and GPS coordinates.'
+            },
+            {
+              step: '3',
+              titleRo: 'Descarci Apostila Digitală',
+              titleEn: 'Download Digital Apostille',
+              descRo: 'Primești instantaneu Certificatul Martor Digital (format PNG) cu ID unic de verificare și toate datele probatorii.',
+              descEn: 'Instantly receive your Digital Witness Certificate (PNG format) with a unique verification ID and full evidentiary metadata.'
+            },
+            {
+              step: '4',
+              titleRo: 'Verificare Publică 24/7',
+              titleEn: '24/7 Public Verification',
+              descRo: `Oricine (asigurător, instanță, partener) poate verifica autenticitatea imaginii pe ${siteName}.`,
+              descEn: `Anyone (insurer, court, partner) can verify the image authenticity at any time on ${siteName}.`
+            }
+          ].map((item) => (
+            <div key={item.step} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-emerald-600 text-sm font-bold text-white">
+                {item.step}
+              </span>
+              <h3 className="mt-4 font-bold text-navy-900">
+                {isRo ? item.titleRo : item.titleEn}
+              </h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-600">
+                {isRo ? item.descRo : item.descEn}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Specificații tehnice */}
+        <div className="mt-10 rounded-2xl border border-emerald-200 bg-emerald-50/80 p-5 sm:p-6">
+          <h3 className="text-sm font-bold text-emerald-950 sm:text-base">
+            {isRo ? 'Specificații tehnice per certificare:' : 'Technical Specifications per Certification:'}
+          </h3>
+          <ul className="mt-2 grid gap-2 text-xs text-emerald-900 sm:grid-cols-3 sm:text-sm">
+            <li>
+              <strong>{isRo ? 'Formate & Capacitate:' : 'Formats & Size:'}</strong> HEIC, JPG, PNG · max. 10 MB
+            </li>
+            <li>
+              <strong>{isRo ? 'Tarif unic:' : 'Single rate:'}</strong> {isRo ? '10 LEI / certificare (fără abonament)' : '10 LEI / certification (no subscription)'}
+            </li>
+            <li>
+              <strong>{isRo ? 'Confidențialitate:' : 'Privacy:'}</strong> {isRo ? 'Imaginea se procesează local în telefon' : 'Image is processed locally on your phone'}
+            </li>
+          </ul>
+        </div>
+
+                <div id="faq" className="mx-auto mt-16 max-w-3xl">
           <h3 className="text-center font-serif text-2xl font-bold text-navy-900">
             {isRo ? 'Întrebări Frecvente (FAQ)' : 'Frequently Asked Questions (FAQ)'}
           </h3>
