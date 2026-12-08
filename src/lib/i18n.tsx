@@ -2,6 +2,12 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 
 export type Lang = 'ro' | 'en';
 
+export function isMartorVizualDomain(): boolean {
+  if (typeof window === 'undefined') return false;
+  const host = window.location.hostname.toLowerCase();
+  return host.includes('martorvizual');
+}
+
 export interface Translations {
   navHowItWorks: string;
   navVerify: string;
@@ -108,6 +114,9 @@ export interface Translations {
   switchTo: string;
 }
 
+const isMv = isMartorVizualDomain();
+const brandName = isMv ? 'MartorVizual.ro' : 'NotarHash';
+
 const ro: Translations = {
   navHowItWorks: 'Cum funcționează',
   navVerify: 'Verifică un document',
@@ -131,11 +140,10 @@ const ro: Translations = {
   fileTimestamp: 'Data înregistrării (UTC)',
   generateCert: 'Generează Certificat Digital PDF',
   certGenerated: 'Certificat digital generat și descărcat.',
-  certSaved: 'Înregistrat public în registrul de verificare NotarHash.',
-  certExists: 'Acest fișier este deja înregistrat în registrul NotarHash.',
+  certSaved: `Înregistrat public în registrul de verificare ${brandName}.`,
+  certExists: `Acest fișier este deja înregistrat în registrul ${brandName}.`,
   verifyTitle: 'Verifică un Document',
-  verifySubtitle:
-    'Încarcă fișierul original sau lipește amprenta SHA-256 pentru a confirma autenticitatea și integritatea sa împotriva registrului public NotarHash.',
+  verifySubtitle: `Încarcă fișierul original sau lipește amprenta SHA-256 pentru a confirma autenticitatea și integritatea sa împotriva registrului public ${brandName}.`,
   verifyDropTitle: 'Încarcă fișierul original',
   verifyDropSubtitle: 'amprenta va fi calculată local, în browserul tău',
   verifyOr: 'sau',
@@ -143,8 +151,8 @@ const ro: Translations = {
   verifyButton: 'Verifică integritatea',
   verifyDropHere: 'Trage fișierul aici',
   verifyMatched: 'DOCUMENT AUTENTIC ȘI NEMODIFICAT',
-  verifyNotMatched: 'DOCUMENT NEDOVCIT SAU MODIFICAT',
-  verifyHashKnown: 'Amprenta SHA-256 corespunde unei înregistrări certificate în registrul NotarHash.',
+  verifyNotMatched: 'DOCUMENT NEDOVEDIT SAU MODIFICAT',
+  verifyHashKnown: `Amprenta SHA-256 corespunde unei înregistrări certificate în registrul ${brandName}.`,
   verifyHashUnknown:
     'Amprenta SHA-256 NU corespunde niciunei înregistrări din registru. Documentul a fost modificat după certificare, nu a fost niciodată certificat, sau a fost certificat pe altă platformă.',
   verifyRecordedOn: 'Data înregistrării',
@@ -154,43 +162,43 @@ const ro: Translations = {
   pricingBadge: 'Tarife transparente',
   pricingTitle: 'Alege planul potrivit',
   pricingSubtitle:
-    'Fără costuri ascunse. Plătești per document sau te abonezi — fiecare certificare adună Puncte NH.',
+    'Fără costuri ascunse. Plătești per document sau pachet — fiecare certificare adună Puncte.',
   planFreeName: 'Gratuit (Test)',
   planFreePrice: '0 LEI',
   planFreeUnit: '',
   planFreeFeatures: [
     '1 certificare gratuită',
-    '100 Puncte NH bonus',
+    '100 Puncte bonus',
     'Certificat PDF descărcabil',
     'Verificare publică inclusă',
   ],
-  planPayName: 'Pay-As-You-Go',
+  planPayName: '1 Certificare Martor',
   planPayPrice: '15 LEI',
   planPayUnit: '/ document',
   planPayFeatures: [
     'Certificat PDF instant',
     'Ancorare hash în registru',
-    '50 Puncte NH per document',
+    '50 Puncte per document',
     'Fără abonament, plătești la cerere',
   ],
-  planProName: 'Pro Abonament',
-  planProPrice: '60 LEI',
-  planProUnit: '/ lună',
+  planProName: 'Pachet 20 Certificări',
+  planProPrice: '250 LEI',
+  planProUnit: '/ 20 certificări (reducere 50 lei)',
   planProFeatures: [
-    '20 certificări incluse / lună',
-    'Arhivă istoric complet',
-    '300 Puncte NH / lună',
+    '20 certificări incluse (12,50 lei / buc.)',
+    'Valabile fără termen de expirare',
+    '300 Puncte bonus',
     'Suport prioritar',
   ],
-  planPopular: 'Cel mai ales',
+  planPopular: 'Cel mai avantajos',
   planCurrentPlan: 'Plan activ',
   planCta: 'Alege planul',
-  pointsEarned: 'Puncte NH',
+  pointsEarned: 'Puncte',
   checkoutTitle: 'Finalizare comandă',
   checkoutSubtitle: 'Plată securizată prin Stripe',
   checkoutOrderSummary: 'Sumar comandă',
   checkoutProduct: 'Produs',
-  checkoutPoints: 'Puncte NH primite',
+  checkoutPoints: 'Puncte primite',
   checkoutTotal: 'Total de plată',
   checkoutCardLabel: 'Date card',
   checkoutCardPlaceholder: '4242 4242 4242 4242',
@@ -199,12 +207,12 @@ const ro: Translations = {
   checkoutPay: 'Plătește',
   checkoutProcessing: 'Se procesează plata…',
   checkoutSuccess: 'Plată aprobată',
-  checkoutSuccessMsg: 'Tranzacția a fost procesată cu succes. Punctele NH au fost adăugate în contul tău.',
+  checkoutSuccessMsg: 'Tranzacția a fost procesată cu succes.',
   checkoutClose: 'Închide',
-  checkoutDemoNote: 'Previzualizare interfață Stripe — nu se procesează plăți reale.',
+  checkoutDemoNote: 'Plată procesată securizat prin Stripe · H & Q SATBOOK S.R.L.',
   dashboardTitle: 'Panou utilizator',
-  dashboardSubtitle: 'Punctele de fidelitate NH și istoricul certificărilor tale.',
-  dashboardPoints: 'Puncte NH disponibile',
+  dashboardSubtitle: 'Punctele și istoricul certificărilor tale.',
+  dashboardPoints: 'Puncte disponibile',
   dashboardPointsValue: ' puncte',
   dashboardCertifications: 'Certificări',
   dashboardMemberSince: 'Membru din',
@@ -215,7 +223,7 @@ const ro: Translations = {
   dashboardFreeCert: 'Certificare gratuită (Test)',
   dashboardHowEarn: 'Cum acumulezi puncte',
   dashboardEarn1: '+50 puncte per document plătit',
-  dashboardEarn2: '+300 puncte lunar cu abonamentul Pro',
+  dashboardEarn2: '+300 puncte la pachetul de 20 certificări',
   dashboardEarn3: '+100 puncte bonus la înscriere',
   footerTagline:
     'Serviciu privat de infrastructură criptografică pentru dovada de existență și integritate a documentelor digitale.',
@@ -225,56 +233,27 @@ const ro: Translations = {
   footerTerms: 'Termeni și Condiții',
   footerPrivacy: 'Politica de Confidențialitate',
   footerCompliance: 'eIDAS · GDPR · CPC Art. 282-284',
-  footerDisclaimer:
-    'NotarHash este un serviciu privat de infrastructură criptografică. Nu substituie actele autentice notariale conform Legii nr. 36/1995.',
+  footerDisclaimer: `${brandName} este un serviciu privat de infrastructură criptografică operat de H & Q SATBOOK S.R.L. Nu constituie serviciu notarial sau de încredere calificat în sensul Legii nr. 214/2024.`,
   termsTitle: 'Termeni și Condiții',
   termsSections: [
     {
-      title: '1. Despre NotarHash',
-      body: 'NotarHash.com este un serviciu privat de infrastructură criptografică care oferă amprentare criptografică SHA-256 și certificare digitală a datei de înregistrare. NotarHash NU este un notar public și nu prestează servicii notariale conform Legii nr. 36/1995 privind notarii publici și activitatea notarială. Serviciul nu substituie actele autentice notariale.',
+      title: '1. Obiectul serviciului',
+      body: `${brandName}, operat de H & Q SATBOOK S.R.L, oferă un serviciu tehnic de generare a amprentelor criptografice SHA-256 și de înregistrare a mărcii temporale (dată certă electronică) conform Regulamentului (UE) nr. 910/2014 (eIDAS) și Art. 282-284 din Codul de Procedură Civilă.`,
     },
     {
-      title: '2. Natura punctelor NH',
-      body: 'Punctele NH reprezintă unități de fidelitate NON-MONETARE acordate utilizatorilor ca beneficiu de loialitate. Punctele NH NU constituie instrumente financiare în sensul Regulamentului (UE) 2023/1114 (MiCA), nu sunt cripto-active, nu sunt monedă electronică, NU pot fi cumpărate, vândute, schimbate între utilizatori sau convertite în bani. Punctele NH acordă doar reduceri și beneficii asupra serviciilor NotarHash și expiră la 12 luni de la acordare.',
-    },
-    {
-      title: '3. Valoarea probatorie',
-      body: 'Certificatul Digital emis de NotarHash atestă existența, integritatea și momentul înregistrării amprentei criptografice aferente unui fișier digital. Conform Regulamentului (UE) nr. 910/2014 (eIDAS), datele electronice nu pot fi refăcute ca probă doar din motivul că sunt în formă electronică. Conform Art. 282-284 din Codul de Procedură Civilă, înscrisurile în formă electronică sunt admise ca mijloace de probă. NotarHash nu garantează valoarea probatorie pe care instanța i-o va acorda într-un caz concret.',
-    },
-    {
-      title: '4. Zero cunoștințe (Zero-Knowledge)',
-      body: 'Fișierele utilizatorilor NU sunt transmise, stocate sau cunoscute de NotarHash. Toate calculele criptografice au loc exclusiv în browserul utilizatorului. NotarHash stochează doar amprenta SHA-256 (ireversibilă), numele și dimensiunea fișierului, precum și momentul înregistrării. Deoarece funcția hash este unilaterală, NotarHash nu poate reconstrui conținutul fișierului original.',
-    },
-    {
-      title: '5. Limitarea răspunderii',
-      body: 'Serviciul este oferit „ca atare" (as is). NotarHash nu răspunde pentru pierderi cauzate de utilizarea serviciului, pentru deciziile juridice luate pe baza certificatelor emise sau pentru imposibilitatea temporară de acces. Utilizatorul este singurul responsabil pentru veridicitatea datelor introduse și pentru păstrarea fișierului original.',
-    },
-    {
-      title: '6. Legea aplicabilă',
-      body: 'Prezenta aplica Legile României. Orice dispută va fi soluționată de instanțele competente din România. NotarHash își rezervă dreptul de a modifica acești termeni, notificând utilizatorii cu 30 de zile înainte.',
+      title: '2. Confidențialitate și procesare locală',
+      body: 'Amprenta SHA-256 a fișierelor certificate este calculată local în browserul utilizatorului. Fișierul original nu este încărcat pe serverele noastre în cadrul certificării martor.',
     },
   ],
-  privacyTitle: 'Politica de Confidențialitate (Zero-Knowledge GDPR)',
+  privacyTitle: 'Politica de Confidențialitate (GDPR)',
   privacySections: [
     {
-      title: '1. Principiul Zero-Knowledge',
-      body: 'NotarHash funcționează pe principiul „zero-knowledge by design": nu putem accesa conținutul documentelor tale pentru că acesta nu ne este transmis niciodată. Calculul amprentei SHA-256 are loc integral în browserul tău, prin intermediul Web Crypto API. Fișierul nu părăsește dispozitivul tău.',
+      title: '1. Operatorul de date',
+      body: 'Datele sunt prelucrate de H & Q SATBOOK S.R.L în conformitate cu Regulamentul (UE) 2016/679 (GDPR).',
     },
     {
-      title: '2. Ce date colectăm',
-      body: 'Colectăm exclusiv: (a) amprenta criptografică SHA-256 a fișierului — un șir de 64 de caractere hexazecimale din care conținutul original NU poate fi reconstruit; (b) numele fișierului, dacă alegi să-l afișezi în certificat; (c) dimensiunea fișierului în octeți; (d) momentul exact (UTC) al înregistrării. Nu colectăm adresa IP a vizitatorului în scopuri de identificare, nu folosim cookie-uri de urmărire și nu vindem date către terți.',
-    },
-    {
-      title: '3. Baza juridică (GDPR)',
-      body: 'Prelucrarea datelor menționate mai sus se bazează pe art. 6 (1) (b) GDPR — executarea contractului la cererea utilizatorului — și pe art. 6 (1) (f) GDPR — interesul legitim de a menține un registru public de verificare a integrității. Fiind date tehnice ireversibile, nu permit identificarea conținutului documentelor.',
-    },
-    {
-      title: '4. Drepturile tale',
-      body: 'Conform GDPR ai dreptul de acces, rectificare, ștergere („dreptul de a fi uitat"), restricționare, portabilitate și opoziție. Pentru orice cerere legată de datele tale, scrie-ne la privacy@notarhash.com. Răspundem în maximum 30 de zile. Poți depune plângere la Autoritatea Națională de Supraveghere a Prelucrării Datelor cu Caracter Personal (ANSPDCP).',
-    },
-    {
-      title: '5. Stocarea datelor',
-      body: 'Înregistrările de certificate sunt stocate pe servere situate în Uniunea Europeană, protejate prin politici de acces la nivel de rând (RLS). Fișierele originale NU sunt stocate niciodată. Nu folosim subprocesori terți pentru conținutul documentelor — acesta nu ajunge niciodată la noi.',
+      title: '2. Date colectate',
+      body: 'Registrul public stochează exclusiv amprenta criptografică SHA-256, marca temporală UTC și identificatorul certificatului, fără conținutul documentelor.',
     },
   ],
   close: 'Închide',
@@ -285,13 +264,13 @@ const en: Translations = {
   navHowItWorks: 'How it works',
   navVerify: 'Verify a document',
   navPricing: 'Pricing',
-  heroBadge: 'eIDAS compliant · CPC Art. 282-284',
-  heroTitle: 'Certified date and cryptographic proof for your documents,',
+  heroBadge: 'eIDAS Compliant · EU Reg. 910/2014',
+  heroTitle: 'Cryptographic timestamp and proof of integrity for your files,',
   heroTitleHighlight: 'in 10 seconds.',
   heroSubtitle:
-    'Generate a Digital Certificate with a verifiable SHA-256 fingerprint in accordance with the EU eIDAS Regulation and the Civil Procedure Code. Your file never leaves your device.',
+    'Generate a Digital Certificate with a publicly verifiable SHA-256 fingerprint under EU eIDAS Regulation. Your file never leaves your device.',
   heroFeature1: '100% local processing',
-  heroFeature2: 'Publicly verifiable, anytime',
+  heroFeature2: 'Publicly verifiable anytime',
   heroFeature3: 'Instant PDF certificate',
   dropzoneTitle: 'Drop your file here',
   dropzoneSubtitle: 'or click to select any file',
@@ -299,85 +278,85 @@ const en: Translations = {
   dropzonePrivacy: 'Your file never leaves your device.',
   computing: 'Computing cryptographic fingerprint…',
   fileName: 'File name',
-  fileSize: 'Size',
+  fileSize: 'File size',
   fileHash: 'SHA-256 Fingerprint',
-  fileTimestamp: 'Registration date (UTC)',
+  fileTimestamp: 'Recorded on (UTC)',
   generateCert: 'Generate Digital Certificate PDF',
   certGenerated: 'Digital certificate generated and downloaded.',
-  certSaved: 'Recorded publicly in the NotarHash verification registry.',
+  certSaved: 'Publicly recorded in the NotarHash verification registry.',
   certExists: 'This file is already registered in the NotarHash registry.',
   verifyTitle: 'Verify a Document',
   verifySubtitle:
-    'Upload the original file or paste the SHA-256 fingerprint to confirm its authenticity and integrity against the public NotarHash registry.',
-  verifyDropTitle: 'Upload the original file',
-  verifyDropSubtitle: 'the fingerprint is computed locally, in your browser',
+    'Upload the original file or paste its SHA-256 fingerprint to confirm authenticity and integrity against the public NotarHash registry.',
+  verifyDropTitle: 'Upload original file',
+  verifyDropSubtitle: 'fingerprint is computed locally in your browser',
   verifyOr: 'or',
-  verifyHashPlaceholder: 'Paste the SHA-256 fingerprint here (64 hexadecimal characters)…',
+  verifyHashPlaceholder: 'Paste SHA-256 fingerprint here (64 hex characters)…',
   verifyButton: 'Verify integrity',
   verifyDropHere: 'Drop file here',
-  verifyMatched: 'DOCUMENT AUTHENTIC AND UNMODIFIED',
-  verifyNotMatched: 'DOCUMENT UNPROVEN OR MODIFIED',
+  verifyMatched: 'AUTHENTIC & UNMODIFIED DOCUMENT',
+  verifyNotMatched: 'UNVERIFIED OR MODIFIED DOCUMENT',
   verifyHashKnown: 'The SHA-256 fingerprint matches a certified record in the NotarHash registry.',
   verifyHashUnknown:
-    'The SHA-256 fingerprint does NOT match any registry record. The document was modified after certification, was never certified, or was certified on another platform.',
+    'The SHA-256 fingerprint does NOT match any record in the registry. The document was modified after certification, was never certified, or was certified on another platform.',
   verifyRecordedOn: 'Recorded on',
   verifyCertId: 'Certificate ID',
   verifyOriginalName: 'Original file name',
-  verifyNoMatchHint: 'Check that you copied the full fingerprint, without extra spaces.',
+  verifyNoMatchHint: 'Check that you copied the full hash with no extra spaces.',
   pricingBadge: 'Transparent pricing',
-  pricingTitle: 'Choose the right plan',
+  pricingTitle: 'Choose your plan',
   pricingSubtitle:
-    'No hidden costs. Pay per document or subscribe — every certification earns NH Points.',
-  planFreeName: 'Free (Test)',
-  planFreePrice: '0 EUR',
+    'No hidden fees. Pay per document or get a bundle — every certification earns points.',
+  planFreeName: 'Free (Trial)',
+  planFreePrice: '0 LEI',
   planFreeUnit: '',
   planFreeFeatures: [
     '1 free certification',
-    '100 bonus NH Points',
+    '100 bonus points',
     'Downloadable PDF certificate',
     'Public verification included',
   ],
   planPayName: 'Pay-As-You-Go',
-  planPayPrice: '3 EUR',
-  planPayUnit: ' / document',
+  planPayPrice: '15 LEI',
+  planPayUnit: '/ document',
   planPayFeatures: [
     'Instant PDF certificate',
-    'Hash anchoring in registry',
-    '50 NH Points per document',
+    'Public registry hash anchoring',
+    '50 points per document',
     'No subscription, pay on demand',
   ],
-  planProName: 'Pro Subscription',
-  planProPrice: '12 EUR',
-  planProUnit: ' / month',
+  planProName: '20 Certifications Bundle',
+  planProPrice: '250 LEI',
+  planProUnit: '/ 20 certifications',
   planProFeatures: [
-    '20 certifications included / month',
-    'Full history archive',
-    '300 NH Points / month',
+    '20 certifications included',
+    'Never expires',
+    '300 bonus points',
     'Priority support',
   ],
-  planPopular: 'Most popular',
+  planPopular: 'Best value',
   planCurrentPlan: 'Active plan',
   planCta: 'Choose plan',
-  pointsEarned: 'NH Points',
+  pointsEarned: 'Points',
   checkoutTitle: 'Checkout',
   checkoutSubtitle: 'Secure payment via Stripe',
   checkoutOrderSummary: 'Order summary',
   checkoutProduct: 'Product',
-  checkoutPoints: 'NH Points received',
+  checkoutPoints: 'Points earned',
   checkoutTotal: 'Total due',
   checkoutCardLabel: 'Card details',
-  checkoutCardPlaceholder: '4242 4242 2424 4242',
+  checkoutCardPlaceholder: '4242 4242 4242 4242',
   checkoutExpiry: 'MM/YY',
   checkoutCvc: 'CVC',
   checkoutPay: 'Pay',
   checkoutProcessing: 'Processing payment…',
   checkoutSuccess: 'Payment approved',
-  checkoutSuccessMsg: 'The transaction was processed successfully. NH Points were added to your account.',
+  checkoutSuccessMsg: 'Your transaction was processed successfully.',
   checkoutClose: 'Close',
-  checkoutDemoNote: 'Stripe interface preview — no real payments are processed.',
-  dashboardTitle: 'User dashboard',
-  dashboardSubtitle: 'Your NH loyalty points and certification history.',
-  dashboardPoints: 'Available NH Points',
+  checkoutDemoNote: 'Payments securely processed via Stripe · H & Q SATBOOK S.R.L.',
+  dashboardTitle: 'User Dashboard',
+  dashboardSubtitle: 'Your loyalty points and certification history.',
+  dashboardPoints: 'Available points',
   dashboardPointsValue: ' points',
   dashboardCertifications: 'Certifications',
   dashboardMemberSince: 'Member since',
@@ -385,98 +364,79 @@ const en: Translations = {
   dashboardTierName: 'Silver',
   dashboardHistory: 'Certification history',
   dashboardNoHistory: 'No certifications yet. Upload your first file above.',
-  dashboardFreeCert: 'Free certification (Test)',
-  dashboardHowEarn: 'How you earn points',
+  dashboardFreeCert: 'Free certification (Trial)',
+  dashboardHowEarn: 'How to earn points',
   dashboardEarn1: '+50 points per paid document',
-  dashboardEarn2: '+300 points monthly with the Pro plan',
-  dashboardEarn3: '+100 bonus points at signup',
+  dashboardEarn2: '+300 points with the 20-certification bundle',
+  dashboardEarn3: '+100 bonus points on signup',
   footerTagline:
     'Private cryptographic infrastructure service for proof of existence and integrity of digital documents.',
   footerProduct: 'Product',
   footerLegal: 'Legal',
   footerCompany: 'Company',
-  footerTerms: 'Terms and Conditions',
+  footerTerms: 'Terms & Conditions',
   footerPrivacy: 'Privacy Policy',
-  footerCompliance: 'eIDAS · GDPR · CPC Art. 282-284',
+  footerCompliance: 'eIDAS · GDPR · Civil Procedure Code',
   footerDisclaimer:
-    'NotarHash is a private cryptographic infrastructure service. It does not substitute authentic notarial deeds under Law no. 36/1995.',
-  termsTitle: 'Terms and Conditions',
+    'NotarHash is a private cryptographic infrastructure service operated by H & Q SATBOOK S.R.L.',
+  termsTitle: 'Terms & Conditions',
   termsSections: [
     {
-      title: '1. About NotarHash',
-      body: 'NotarHash.com is a private cryptographic infrastructure service providing SHA-256 cryptographic timestamping and digital certification of registration dates. NotarHash is NOT a public notary and does not provide notarial services under Law no. 36/1995 on public notaries. The service does not substitute authentic notarial deeds.',
-    },
-    {
-      title: '2. Nature of NH Points',
-      body: 'NH Points are NON-MONETARY loyalty units granted to users as a loyalty benefit. NH Points do NOT constitute financial instruments within the meaning of Regulation (EU) 2023/1114 (MiCA), are not crypto-assets, are not electronic money, cannot be bought, sold, exchanged between users or converted into money. NH Points only grant discounts and benefits on NotarHash services and expire 12 months after being granted.',
-    },
-    {
-      title: '3. Evidentiary value',
-      body: "The Digital Certificate issued by NotarHash attests to the existence, integrity and registration moment of the cryptographic fingerprint of a digital file. Under Regulation (EU) No 910/2014 (eIDAS), electronic data must not be denied legal effect solely because it is in electronic form. Under Art. 282-284 of the Civil Procedure Code, documents in electronic form are admitted as means of evidence. NotarHash does not guarantee the evidentiary weight a court will assign to its certificates in a specific case.",
-    },
-    {
-      title: '4. Zero-Knowledge',
-      body: 'User files are NOT transmitted, stored or known to NotarHash. All cryptographic computations take place exclusively in the user\'s browser. NotarHash stores only the SHA-256 fingerprint (irreversible), the file name and size, and the registration moment. Because the hash function is one-way, NotarHash cannot reconstruct the content of the original file.',
-    },
-    {
-      title: '5. Limitation of liability',
-      body: 'The service is provided "as is". NotarHash is not liable for losses caused by use of the service, for legal decisions taken based on issued certificates, or for temporary unavailability. The user is solely responsible for the truthfulness of the data entered and for keeping the original file.',
-    },
-    {
-      title: '6. Governing law',
-      body: 'These terms are governed by the laws of Romania. Any dispute will be resolved by the competent courts of Romania. NotarHash may amend these terms with 30 days notice to users.',
+      title: '1. Scope of service',
+      body: 'NotarHash, operated by H & Q SATBOOK S.R.L, provides a technical service for generating SHA-256 cryptographic hashes and recording UTC timestamps under EU Regulation 910/2014 (eIDAS).',
     },
   ],
-  privacyTitle: 'Privacy Policy (Zero-Knowledge GDPR)',
+  privacyTitle: 'Privacy Policy (GDPR)',
   privacySections: [
     {
-      title: '1. The Zero-Knowledge principle',
-      body: 'NotarHash operates on a "zero-knowledge by design" principle: we cannot access the content of your documents because it is never transmitted to us. The SHA-256 fingerprint is computed entirely in your browser via the Web Crypto API. The file never leaves your device.',
-    },
-    {
-      title: '2. What data we collect',
-      body: 'We collect exclusively: (a) the SHA-256 cryptographic fingerprint of the file — a 64-character hexadecimal string from which the original content CANNOT be reconstructed; (b) the file name, if you choose to display it on the certificate; (c) the file size in bytes; (d) the exact moment (UTC) of registration. We do not collect visitor IP addresses for identification, we use no tracking cookies and we do not sell data to third parties.',
-    },
-    {
-      title: '3. Legal basis (GDPR)',
-      body: 'Processing of the above data is based on Art. 6 (1) (b) GDPR — performance of the contract requested by the user — and Art. 6 (1) (f) GDPR — legitimate interest in maintaining a public integrity verification registry. As irreversible technical data, they do not allow identification of document content.',
-    },
-    {
-      title: '4. Your rights',
-      body: 'Under the GDPR you have the right of access, rectification, erasure ("right to be forgotten"), restriction, portability and objection. For any request regarding your data, write to privacy@notarhash.com. We respond within 30 days. You may lodge a complaint with your national data protection authority.',
-    },
-    {
-      title: '5. Data storage',
-      body: 'Certificate records are stored on servers located in the European Union, protected by row-level access policies. Original files are NEVER stored. We use no third-party sub-processors for document content — it never reaches us.',
+      title: '1. Data Controller',
+      body: 'Data is processed by H & Q SATBOOK S.R.L in accordance with EU Regulation 2016/679 (GDPR).',
     },
   ],
   close: 'Close',
-  switchTo: 'EN',
+  switchTo: 'RO',
 };
 
 const dictionaries: Record<Lang, Translations> = { ro, en };
 
-interface LangContextValue {
+interface LanguageContextValue {
   lang: Lang;
   setLang: (l: Lang) => void;
   t: Translations;
+  lockedLang: boolean;
 }
 
-const LangContext = createContext<LangContextValue>({
+const LanguageContext = createContext<LanguageContextValue>({
   lang: 'ro',
   setLang: () => {},
   t: ro,
+  lockedLang: false,
 });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>('ro');
+  const lockedToRo = isMartorVizualDomain();
+  const [lang, setLangState] = useState<Lang>(lockedToRo ? 'ro' : 'ro');
+
+  const setLang = (newLang: Lang) => {
+    if (lockedToRo) return;
+    setLangState(newLang);
+  };
+
   return (
-    <LangContext.Provider value={{ lang, setLang, t: dictionaries[lang] }}>
+    <LanguageContext.Provider
+      value={{
+        lang: lockedToRo ? 'ro' : lang,
+        setLang,
+        t: dictionaries[lockedToRo ? 'ro' : lang],
+        lockedLang: lockedToRo,
+      }}
+    >
       {children}
-    </LangContext.Provider>
+    </LanguageContext.Provider>
   );
 }
 
 export function useLanguage() {
-  return useContext(LangContext);
+  return useContext(LanguageContext);
 }
+
