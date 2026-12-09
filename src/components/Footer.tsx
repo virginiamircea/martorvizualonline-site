@@ -1,5 +1,5 @@
 import { FileText, Lock, Mail, ShieldCheck } from 'lucide-react';
-import { useLanguage, isMartorVizualDomain } from '@/lib/i18n';
+import { useLanguage } from '@/lib/i18n';
 
 interface FooterProps {
   onLegal: (kind: 'terms' | 'privacy') => void;
@@ -7,8 +7,7 @@ interface FooterProps {
 
 export default function Footer({ onLegal }: FooterProps) {
   const { t } = useLanguage();
-  const isMv = isMartorVizualDomain();
-  const contactEmail = isMv ? 'contact@martorvizualonline.ro' : 'contact@notarhash.com';
+  const contactEmail = 'contact@notarhash.com';
 
   const productLinks = [
     { href: '#how-it-works', label: t.navHowItWorks },
@@ -26,15 +25,7 @@ export default function Footer({ onLegal }: FooterProps) {
                 <ShieldCheck className="h-5 w-5 text-navy-900" />
               </span>
               <span className="font-serif text-lg font-bold text-white">
-                {isMv ? (
-                  <>
-                    Martor<span className="text-gold-400">VizualOnline.ro</span>
-                  </>
-                ) : (
-                  <>
-                    Notar<span className="text-gold-400">Hash</span>
-                  </>
-                )}
+                Notar<span className="text-gold-400">Hash</span>
               </span>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
@@ -109,11 +100,12 @@ export default function Footer({ onLegal }: FooterProps) {
         <div className="mt-12 border-t border-white/10 pt-6">
           <p className="text-xs leading-relaxed text-slate-500">{t.footerDisclaimer}</p>
           <p className="mt-3 text-xs text-slate-500">
-            © {new Date().getFullYear()} {isMv ? 'MartorVizualOnline.ro · H & Q SATBOOK S.R.L' : 'NotarHash.com'} · {t.footerCompliance}
+            © {new Date().getFullYear()} NotarHash.com · H &amp; Q SATBOOK S.R.L. · {t.footerCompliance}
           </p>
         </div>
       </div>
     </footer>
   );
 }
+
 
