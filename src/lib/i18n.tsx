@@ -2,6 +2,10 @@ import { createContext, useContext, type ReactNode } from 'react';
 
 export type Lang = 'en';
 
+export function isMartorVizualDomain(): boolean {
+  return false;
+}
+
 export interface Translations {
   navHowItWorks: string;
   navVerify: string;
@@ -282,7 +286,4 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useLanguage() {
-  return useContext(LanguageContext);
-}
 
