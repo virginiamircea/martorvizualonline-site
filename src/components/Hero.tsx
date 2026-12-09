@@ -37,13 +37,8 @@ interface CertData {
 export default function Hero() {
   const { addCertificate } = useCertificates();
 
-  const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(() => {
-    try {
-      return sessionStorage.getItem('nh_paid_credit') === '1';
-    } catch {
-      return false;
-    }
-  });
+  // Temporarily unlocked for testing before connecting Stripe live key
+  const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(true);
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [isRedirectingPayment, setIsRedirectingPayment] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
@@ -363,13 +358,6 @@ export default function Hero() {
         // Ignore if local storage is full
       }
 
-      setHasPaidCredit(false);
-      try {
-        sessionStorage.removeItem('nh_paid_credit');
-      } catch {
-        // Ignore
-      }
-
       const previewUrl = URL.createObjectURL(blob);
       setCertData({
         certId,
@@ -391,13 +379,13 @@ export default function Hero() {
         <div className="mb-10 text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300 sm:text-sm">
             <ShieldCheck className="h-4 w-4" />
-            Accepted &amp; recognized in court · Exclusively Android &amp; iPhone
+            Accepted &amp; recognized in court · Mobile &amp; Image Certification
           </span>
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
             Instant Online Visual Witness
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
-            Built exclusively for mobile phones (Android and iPhone). Turn any photo into digital evidence with certified date, exact UTC time, GPS, and SHA-256 hash — €2.
+            Upload any photo or image from your phone (Android or iPhone) and turn it into digital evidence with certified date, exact UTC time, GPS coordinates, and SHA-256 hash — €2.
           </p>
         </div>
 
@@ -405,7 +393,7 @@ export default function Hero() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
               <Camera className="h-5 w-5" />
-              <span>Capture or upload image · €2</span>
+              <span>Upload photo or image from your phone · €2</span>
             </div>
             <button
               type="button"
@@ -443,11 +431,11 @@ export default function Hero() {
                 Step 1: Pay the single fee of €2
               </h2>
               <p className="mt-2 max-w-lg text-sm text-slate-300">
-                Secure payment by card, Apple Pay, or Google Pay. Right after confirmation, photo capture/upload unlocks immediately.
+                Secure payment by card, Apple Pay, or Google Pay. Right after confirmation, uploading your photo or image from your phone unlocks immediately.
               </p>
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 sm:text-sm">
                 <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
-                Important: Location (GPS) must be enabled on your phone before taking the photo.
+                Important: Location (GPS) must be enabled on your phone before uploading the image.
               </p>
               <button
                 type="button"
@@ -460,7 +448,7 @@ export default function Hero() {
                 ) : (
                   <CreditCard className="h-5 w-5" />
                 )}
-                Pay €2 &amp; Capture Photo Now
+                Pay €2 &amp; Upload Image Now
               </button>
             </div>
           ) : (
@@ -474,16 +462,16 @@ export default function Hero() {
                 <>
                   <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Payment confirmed · 1 Certification ready
+                    Ready to upload · Select image from your phone
                   </span>
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
                     <Camera className="h-7 w-7" />
                   </div>
                   <p className="mt-4 text-base font-bold text-white sm:text-lg">
-                    Take a photo with your phone (Android / iPhone) or select image
+                    Select and upload a photo or image from your phone
                   </p>
                   <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-                    Exclusively for Android &amp; iPhone (JPG, PNG, HEIC) · max. 10 MB
+                    Supported formats: JPG, PNG, HEIC (Android &amp; iPhone) · max. 10 MB
                   </p>
                 </>
               )}
