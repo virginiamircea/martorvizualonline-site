@@ -17,20 +17,20 @@ export default function Pricing() {
         window.location.href = data.url;
         return;
       }
-      alert(data.error || 'Could not start Stripe payment.');
+      alert(data.error || 'Nu s-a putut porni plata Stripe.');
     } catch {
-      alert('Payment server connection error.');
+      alert('Eroare de conexiune cu serverul de plată.');
     } finally {
       setIsRedirecting(false);
     }
   };
 
   const features = [
-    'Instant Digital Witness Certificate (PNG)',
-    'Unique SHA-256 cryptographic fingerprint',
-    'Certified UTC timestamp & GPS coordinates',
-    '24/7 public verification ID on notarhash.com',
-    '100% local processing — your photo stays on your device',
+    'Certificat Martor Digital instant (format PNG)',
+    'Amprentă criptografică unică SHA-256',
+    'Dată, oră exactă (RO & UTC) și coordonate GPS',
+    'ID unic verificabil 24/7 pe martorvizualonline.ro',
+    'Procesare 100% locală — fotografia rămâne în telefonul tău',
   ];
 
   return (
@@ -38,13 +38,13 @@ export default function Pricing() {
       <div className="mx-auto max-w-4xl px-4 sm:px-6">
         <div className="mx-auto max-w-2xl text-center">
           <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
-            Simple &amp; Transparent Pricing
+            Tarif unic, simplu și transparent
           </span>
           <h2 className="mt-2 font-serif text-2xl font-bold text-navy-900 sm:text-4xl">
-            Single Certification Fee
+            Cost Unic per Certificare
           </h2>
           <p className="mt-3 text-sm text-slate-600 sm:text-base">
-            No subscriptions, no hidden fees, no free tiers. Pay once per certified photo or image.
+            Fără abonamente, fără costuri ascunse. Plătești o singură dată per fotografie sau imagine certificată.
           </p>
         </div>
 
@@ -52,20 +52,20 @@ export default function Pricing() {
           <div className="flex items-center justify-between">
             <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
               <Camera className="h-3.5 w-3.5" />
-              Digital Witness Certificate
+              Certificat Martor Digital
             </span>
             <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              One-Time Fee
+              Plată Unică
             </span>
           </div>
 
           <div className="mt-6 flex items-baseline gap-2">
-            <span className="font-serif text-5xl font-bold text-navy-900">€2</span>
-            <span className="text-sm text-slate-500">/ photo or image</span>
+            <span className="font-serif text-5xl font-bold text-navy-900">10 LEI</span>
+            <span className="text-sm text-slate-500">/ fotografie sau imagine</span>
           </div>
 
           <p className="mt-2 text-xs text-slate-500">
-            Supports HEIC, JPG, PNG · up to 10 MB per file.
+            Formate acceptate: HEIC, JPG, PNG · max. 10 MB per încărcare.
           </p>
 
           <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6">
@@ -86,22 +86,23 @@ export default function Pricing() {
             {isRedirecting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Redirecting to Stripe…
+                Se deschide plata Stripe…
               </>
             ) : (
               <>
                 <ShieldCheck className="h-4 w-4" />
-                Certify Photo Now — €2
+                Certifică Fotografia — 10 LEI
               </>
             )}
           </button>
 
           <p className="mt-3 text-center text-[11px] text-slate-400">
-            Secure payment powered by Stripe · H &amp; Q SATBOOK S.R.L.
+            Plată securizată procesată prin Stripe · H &amp; Q SATBOOK S.R.L.
           </p>
         </div>
       </div>
     </section>
   );
 }
+
 
