@@ -497,7 +497,7 @@ export default function Hero() {
             </label>
           )}
 
-          {certData && (
+                    {certData && (
             <div className="mt-6 space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
@@ -572,5 +572,78 @@ export default function Hero() {
               </p>
             </div>
 
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-sky-400">
+                <HardHat className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">Construction &amp; Field Works</h3>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
+                Certify project milestones, deliveries, and on-site conditions with verifiable timestamps and coordinates.
+              </p>
+            </div>
 
-            
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-emerald-400">
+                <Home className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">Rentals &amp; Property Handover</h3>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
+                Record the exact condition of an apartment, office, or rental vehicle at check-in and check-out to prevent disputes.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-purple-400">
+                <FileCheck2 className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">Intellectual Property &amp; Prototypes</h3>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
+                Establish undeniable proof of existence and prior creation for designs, artworks, products, and physical prototypes.
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
+              <div className="flex items-center gap-3 text-teal-400">
+                <Scale className="h-6 w-6 shrink-0" />
+                <h3 className="text-base font-bold text-white">Legal &amp; Contractual Evidence</h3>
+              </div>
+              <p className="mt-3 text-sm leading-relaxed text-slate-200">
+                Preserve visual proof of deliveries, defects, or public notices with cryptographic SHA-256 integrity.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-7 rounded-2xl border border-emerald-500/40 bg-slate-900/95 p-6 sm:p-7">
+            <div className="flex items-center gap-3 text-emerald-400">
+              <Scale className="h-6 w-6 shrink-0" />
+              <h3 className="text-base font-extrabold uppercase tracking-wider text-white sm:text-lg">
+                Legal Basis — Accepted and Recognized as Evidence in Court:
+              </h3>
+            </div>
+            <ul className="mt-4 space-y-3 text-sm leading-relaxed text-slate-200 sm:text-base">
+              <li>
+                <strong className="text-emerald-300">
+                  EU Regulation No. 910/2014 (eIDAS) – Art. 46:
+                </strong>{' '}
+                “An electronic document shall not be denied legal effect and admissibility as evidence in legal proceedings solely on the grounds that it is in electronic form.”
+              </li>
+              <li>
+                <strong className="text-emerald-300">
+                  International Electronic Evidence Standards (UNCITRAL Model Law):
+                </strong>{' '}
+                Recognizes electronic records and digital timestamps when reliable cryptographic methods ensure data integrity from the moment the record was first generated.
+              </li>
+              <li>
+                <strong className="text-emerald-300">
+                  SHA-256 Cryptographic Integrity (NIST FIPS 180-4):
+                </strong>{' '}
+                Provides mathematical certainty that the photograph, UTC timestamp, and GPS coordinates have not been altered by even a single pixel since certification.
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
