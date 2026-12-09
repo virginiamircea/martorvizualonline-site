@@ -18,7 +18,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       return new Response(
         JSON.stringify({
           ok: false,
-          error: 'STRIPE_SECRET_KEY is not configured in Cloudflare Pages.',
+          error: 'Cheia STRIPE_SECRET_KEY nu este configurată în Cloudflare.',
         }),
         { status: 500, headers: corsHeaders }
       );
@@ -39,16 +39,16 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       form.append('mode', 'payment');
       form.append('success_url', successUrl);
       form.append('cancel_url', cancelUrl);
-      form.append('line_items[0][price_data][currency]', 'eur');
+      form.append('line_items[0][price_data][currency]', 'ron');
       form.append(
         'line_items[0][price_data][product_data][name]',
-        'Digital Witness Certificate — NotarHash.com (€2)'
+        'Certificat Martor Digital — MartorVizualOnline.ro (10 LEI)'
       );
       form.append(
         'line_items[0][price_data][product_data][description]',
-        'Certified UTC timestamp, GPS coordinates, and SHA-256 cryptographic fingerprint (EU eIDAS).'
+        'Dată și oră certă, coordonate GPS și amprentă criptografică SHA-256 (Regulamentul UE eIDAS).'
       );
-      form.append('line_items[0][price_data][unit_amount]', '200');
+      form.append('line_items[0][price_data][unit_amount]', '1000');
       form.append('line_items[0][quantity]', '1');
 
       const stripeRes = await fetch('https://stripe.com', {
@@ -69,7 +69,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
         return new Response(
           JSON.stringify({
             ok: false,
-            error: sessionData.error?.message || 'Error creating Stripe checkout session.',
+            error: sessionData.error?.message || 'Eroare la crearea sesiunii de plată Stripe.',
           }),
           { status: 400, headers: corsHeaders }
         );
@@ -85,7 +85,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
       const sessionId = (body.sessionId || '').trim();
       if (!sessionId) {
         return new Response(
-          JSON.stringify({ ok: false, paid: false, error: 'Missing sessionId.' }),
+          JSON.stringify({ ok: false, paid: false, error: 'Lipsește sessionId.' }),
           { status: 400, headers: corsHeaders }
         );
       }
@@ -116,14 +116,14 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
     }
 
     return new Response(
-      JSON.stringify({ ok: false, error: 'Unknown action.' }),
+      JSON.stringify({ ok: false, error: 'Acțiune necunoscută.' }),
       { status: 400, headers: corsHeaders }
     );
   } catch (err) {
     return new Response(
       JSON.stringify({
         ok: false,
-        error: err instanceof Error ? err.message : 'Internal Stripe server error.',
+        error: err instanceof Error ? err.message : 'Eroare internă server Stripe.',
       }),
       { status: 500, headers: corsHeaders }
     );
@@ -140,3 +140,4 @@ export const onRequestOptions: PagesFunction = async () => {
     },
   });
 };
+
