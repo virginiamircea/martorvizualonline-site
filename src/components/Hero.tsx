@@ -37,8 +37,13 @@ interface CertData {
 export default function Hero() {
   const { addCertificate } = useCertificates();
 
-  // Temporarily unlocked for testing before connecting Stripe live key
-  const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(true);
+  const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('nh_paid_credit') === '1';
+    } catch {
+      return false;
+    }
+  });
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [isRedirectingPayment, setIsRedirectingPayment] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
@@ -358,6 +363,14 @@ export default function Hero() {
         // Ignore if local storage is full
       }
 
+      // Consume the paid credit after issuing the certificate
+      setHasPaidCredit(false);
+      try {
+        sessionStorage.removeItem('nh_paid_credit');
+      } catch {
+        // Ignore
+      }
+
       const previewUrl = URL.createObjectURL(blob);
       setCertData({
         certId,
@@ -462,7 +475,7 @@ export default function Hero() {
                 <>
                   <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Ready to upload · Choose saved file from gallery
+                    Payment confirmed · 1 Certification ready
                   </span>
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
                     <Upload className="h-7 w-7" />
