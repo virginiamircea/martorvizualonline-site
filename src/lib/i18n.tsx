@@ -155,7 +155,8 @@ const en: Translations = {
   verifyCertId: 'Certificate ID',
   verifyOriginalName: 'Original file name',
   verifyNoMatchHint: 'Check that you copied the full hash with no extra spaces.',
-  pricingBadge: 'Simple, transparent pricing',
+
+    pricingBadge: 'Simple, transparent pricing',
   pricingTitle: 'Single Certification Fee',
   pricingSubtitle:
     'One clear price. No subscriptions, no bundles, no hidden fees — pay €2 per certified photo or image.',
@@ -286,4 +287,7 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
   );
 }
 
+export function useLanguage() {
+  return useContext(LanguageContext);
+}
 
