@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
-  Camera,
+  Upload,
   ShieldCheck,
   Download,
   MapPin,
@@ -385,15 +385,15 @@ export default function Hero() {
             Instant Online Visual Witness
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
-            Upload any photo or image from your phone (Android or iPhone) and turn it into digital evidence with certified date, exact UTC time, GPS coordinates, and SHA-256 hash — €2.
+            Upload a saved photo or image from your phone (Android or iPhone) and turn it into digital evidence with certified date, exact UTC time, GPS coordinates, and SHA-256 hash — €2.
           </p>
         </div>
 
         <div className="mx-auto max-w-3xl rounded-2xl border border-slate-800 bg-slate-900/90 p-6 shadow-2xl sm:p-8">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
-              <Camera className="h-5 w-5" />
-              <span>Upload photo or image from your phone · €2</span>
+              <Upload className="h-5 w-5" />
+              <span>Upload saved photo or image from your phone · €2</span>
             </div>
             <button
               type="button"
@@ -431,11 +431,11 @@ export default function Hero() {
                 Step 1: Pay the single fee of €2
               </h2>
               <p className="mt-2 max-w-lg text-sm text-slate-300">
-                Secure payment by card, Apple Pay, or Google Pay. Right after confirmation, uploading your photo or image from your phone unlocks immediately.
+                Secure payment by card, Apple Pay, or Google Pay. Right after confirmation, uploading your saved photo or image from your phone unlocks immediately.
               </p>
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 sm:text-sm">
                 <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
-                Important: Location (GPS) must be enabled on your phone before uploading the image.
+                Important: Location (GPS) must be enabled on your phone before uploading the saved image.
               </p>
               <button
                 type="button"
@@ -448,7 +448,7 @@ export default function Hero() {
                 ) : (
                   <CreditCard className="h-5 w-5" />
                 )}
-                Pay €2 &amp; Upload Image Now
+                Pay €2 &amp; Upload Saved Image
               </button>
             </div>
           ) : (
@@ -462,23 +462,23 @@ export default function Hero() {
                 <>
                   <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
                     <CheckCircle2 className="h-3.5 w-3.5" />
-                    Ready to upload · Select image from your phone
+                    Ready to upload · Choose saved file from gallery
                   </span>
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
-                    <Camera className="h-7 w-7" />
+                    <Upload className="h-7 w-7" />
                   </div>
                   <p className="mt-4 text-base font-bold text-white sm:text-lg">
-                    Select and upload a photo or image from your phone
+                    Upload saved photo or image from your phone gallery
                   </p>
                   <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-                    Supported formats: JPG, PNG, HEIC (Android &amp; iPhone) · max. 10 MB
+                    Select an existing file from your Android / iPhone (JPG, PNG, HEIC) · max. 10 MB
                   </p>
                 </>
               )}
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
                 onChange={handleFileSelected}
                 className="hidden"
               />
