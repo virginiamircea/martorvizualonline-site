@@ -1,15 +1,9 @@
 import { useState } from 'react';
-import { Check, Camera, Loader2 } from 'lucide-react';
-import { useLanguage, isMartorVizualDomain } from '@/lib/i18n';
+import { Check, Camera, Loader2, ShieldCheck } from 'lucide-react';
 
-// Componentă simplă de tarif unic de 10 LEI adaptată pentru Martor Vizual
 export default function Pricing() {
-  const { lang } = useLanguage();
-  const isMv = isMartorVizualDomain();
-  const isRo = isMv || lang === 'ro';
   const [isRedirecting, setIsRedirecting] = useState(false);
 
-  // Funcție pentru inițierea plății prin Stripe
   const handleStartStripeCheckout = async () => {
     setIsRedirecting(true);
     try {
@@ -23,17 +17,90 @@ export default function Pricing() {
         window.location.href = data.url;
         return;
       }
-      alert(data.error || (isRo ? 'Nu s-a putut porni plata Stripe.' : 'Could not start Stripe payment.'));
+      alert(data.error || 'Could not start Stripe payment.');
     } catch {
-      alert(isRo ? 'Eroare de conexiune cu serverul de plată.' : 'Payment server connection error.');
+      alert('Payment server connection error.');
     } finally {
       setIsRedirecting(false);
     }
   };
 
+  const features = [
+    'Instant Digital Witness Certificate (PNG)',
+    'Unique SHA-256 cryptographic fingerprint',
+    'Certified UTC timestamp & GPS coordinates',
+    '24/7 public verification ID on notarhash.com',
+    '100% local processing — your photo stays on your device',
+  ];
+
   return (
     <section id="pricing" className="border-t border-slate-200 bg-white py-16 sm:py-24">
-      {/* Structura cardului unic de 10 LEI poate fi consultată integral în fișierul sursă */}
+      <div className="mx-auto max-w-4xl px-4 sm:px-6">
+        <div className="mx-auto max-w-2xl text-center">
+          <span className="text-xs font-bold uppercase tracking-wider text-emerald-700">
+            Simple &amp; Transparent Pricing
+          </span>
+          <h2 className="mt-2 font-serif text-2xl font-bold text-navy-900 sm:text-4xl">
+            Single Certification Fee
+          </h2>
+          <p className="mt-3 text-sm text-slate-600 sm:text-base">
+            No subscriptions, no hidden fees, no free tiers. Pay once per certified photo or image.
+          </p>
+        </div>
+
+        <div className="mx-auto mt-10 max-w-md rounded-3xl border-2 border-emerald-600 bg-white p-8 shadow-lg">
+          <div className="flex items-center justify-between">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700">
+              <Camera className="h-3.5 w-3.5" />
+              Digital Witness Certificate
+            </span>
+            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+              One-Time Fee
+            </span>
+          </div>
+
+          <div className="mt-6 flex items-baseline gap-2">
+            <span className="font-serif text-5xl font-bold text-navy-900">€2</span>
+            <span className="text-sm text-slate-500">/ photo or image</span>
+          </div>
+
+          <p className="mt-2 text-xs text-slate-500">
+            Supports HEIC, JPG, PNG · up to 10 MB per file.
+          </p>
+
+          <ul className="mt-6 space-y-3 border-t border-slate-100 pt-6">
+            {features.map((feature) => (
+              <li key={feature} className="flex items-start gap-2.5 text-sm text-slate-700">
+                <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                <span>{feature}</span>
+              </li>
+            ))}
+          </ul>
+
+          <button
+            type="button"
+            onClick={handleStartStripeCheckout}
+            disabled={isRedirecting}
+            className="mt-8 flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-6 py-3.5 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isRedirecting ? (
+              <>
+                <Loader2 className="h-4 w-4 animate-spin" />
+                Redirecting to Stripe…
+              </>
+            ) : (
+              <>
+                <ShieldCheck className="h-4 w-4" />
+                Certify Photo Now — €2
+              </>
+            )}
+          </button>
+
+          <p className="mt-3 text-center text-[11px] text-slate-400">
+            Secure payment powered by Stripe · H &amp; Q SATBOOK S.R.L.
+          </p>
+        </div>
+      </div>
     </section>
   );
 }
