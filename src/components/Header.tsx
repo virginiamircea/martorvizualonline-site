@@ -1,32 +1,18 @@
-import { Globe, ShieldCheck } from 'lucide-react';
-import { useLanguage, isMartorVizualDomain, type Lang } from '@/lib/i18n';
+import { ShieldCheck } from 'lucide-react';
+import { useLanguage } from '@/lib/i18n';
 
 interface HeaderProps {
   onLegal: (kind: 'terms' | 'privacy') => void;
 }
 
 export default function Header({ onLegal }: HeaderProps) {
-  const { t, lang, setLang } = useLanguage();
-  const isMv = isMartorVizualDomain();
+  const { t } = useLanguage();
 
   const navItems = [
     { href: '#how-it-works', label: t.navHowItWorks },
     { href: '#verify', label: t.navVerify },
     { href: '#pricing', label: t.navPricing },
   ];
-
-  const langButton = (code: Lang, label: string) => (
-    <button
-      key={code}
-      onClick={() => setLang(code)}
-      aria-pressed={lang === code}
-      className={`rounded-md px-2.5 py-1 text-xs font-bold transition-colors ${
-        lang === code ? 'bg-white text-navy-900' : 'text-slate-400 hover:text-white'
-      }`}
-    >
-      {label}
-    </button>
-  );
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10 bg-navy-900/95 backdrop-blur">
@@ -36,15 +22,7 @@ export default function Header({ onLegal }: HeaderProps) {
             <ShieldCheck className="h-5 w-5 text-navy-900" />
           </span>
           <span className="font-serif text-lg font-bold tracking-tight text-white">
-            {isMv ? (
-              <>
-                Martor<span className="text-gold-400">VizualOnline.ro</span>
-              </>
-            ) : (
-              <>
-                Notar<span className="text-gold-400">Hash</span>
-              </>
-            )}
+            Notar<span className="text-gold-400">Hash</span>
           </span>
         </a>
 
@@ -61,13 +39,6 @@ export default function Header({ onLegal }: HeaderProps) {
         </nav>
 
         <div className="flex items-center gap-3">
-          {!isMv && (
-            <div className="flex items-center gap-1 rounded-lg border border-white/15 bg-white/5 p-1">
-              <Globe className="ml-1 h-3.5 w-3.5 text-slate-400" />
-              {langButton('ro', 'RO')}
-              {langButton('en', 'EN')}
-            </div>
-          )}
           <button
             onClick={() => onLegal('terms')}
             className="hidden rounded-lg bg-white/10 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-white/20 sm:block"
@@ -79,3 +50,4 @@ export default function Header({ onLegal }: HeaderProps) {
     </header>
   );
 }
+
