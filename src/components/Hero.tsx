@@ -35,25 +35,57 @@ interface CertData {
   roTimeText: string;
 }
 
+function checkFreeTrialUsed(): boolean {
+  try {
+    if (localStorage.getItem('mvo_free_used') === '1') return true;
+  } catch {
+    // Ignoră
+  }
+  try {
+    if (sessionStorage.getItem('mvo_free_used') === '1') return true;
+  } catch {
+    // Ignoră
+  }
+  try {
+    if (document.cookie.split('; ').some((row) => row.startsWith('mvo_free_used=1'))) {
+      return true;
+    }
+  } catch {
+    // Ignoră
+  }
+  return false;
+}
+
+function markFreeTrialAsUsed(): void {
+  try {
+    localStorage.setItem('mvo_free_used', '1');
+  } catch {
+    // Ignoră
+  }
+  try {
+    sessionStorage.setItem('mvo_free_used', '1');
+  } catch {
+    // Ignoră
+  }
+  try {
+    document.cookie = 'mvo_free_used=1; path=/; max-age=31536000; SameSite=Lax';
+  } catch {
+    // Ignoră
+  }
+}
+
 export default function Hero() {
   const { addCertificate } = useCertificates();
 
-  const [isFreeTrialAvailable, setIsFreeTrialAvailable] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('mvo_free_used') !== '1';
-    } catch {
-      return true;
-    }
-  });
+  const [isFreeTrialAvailable, setIsFreeTrialAvailable] = useState<boolean>(
+    () => !checkFreeTrialUsed()
+  );
 
   const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(() => {
     try {
-      return (
-        sessionStorage.getItem('nh_paid_credit') === '1' ||
-        localStorage.getItem('mvo_free_used') !== '1'
-      );
+      return sessionStorage.getItem('nh_paid_credit') === '1' || !checkFreeTrialUsed();
     } catch {
-      return true;
+      return !checkFreeTrialUsed();
     }
   });
 
@@ -303,7 +335,11 @@ export default function Hero() {
       curY += 36;
       ctx.fillStyle = '#f8fafc';
       ctx.font = '600 18px sans-serif';
-      ctx.fillText(`Dată și oră certă: ${roTimeText} (RO) · ${formatUtc(origResult.timestampUtc)}`, padX, curY);
+      ctx.fillText(
+        `Dată și oră certă: ${roTimeText} (RO) · ${formatUtc(origResult.timestampUtc)}`,
+        padX,
+        curY
+      );
 
       curY += 30;
       ctx.fillStyle = '#7dd3fc';
@@ -392,11 +428,11 @@ export default function Hero() {
         // Ignoră eroarea dacă stocarea locală este plină
       }
 
-      // Consumă fie primul credit gratuit, fie creditul plătit prin Stripe
+      // Marchează definitiv utilizarea creditului gratuit / plătit
+      markFreeTrialAsUsed();
       setHasPaidCredit(false);
       setIsFreeTrialAvailable(false);
       try {
-        localStorage.setItem('mvo_free_used', '1');
         sessionStorage.removeItem('nh_paid_credit');
       } catch {
         // Ignoră
@@ -414,6 +450,9 @@ export default function Hero() {
     } finally {
       setIsProcessing(false);
       setStatusMessage('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -471,7 +510,53 @@ export default function Hero() {
                 Se confirmă plata de 10 LEI cu Stripe...
               </p>
             </div>
-          ) : !hasPaidCredit && !certData ? (
+          ) : certData ? (
+            <div className="space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Certificat Emis · ID: {certData.certId}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCertData(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-white"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Certificare nouă (10 LEI)
+                </button>
+              </div>
+
+              <div className="grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>{certData.roTimeText} (RO)</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-sky-400" />
+                  <span>{certData.gpsText}</span>
+                </div>
+              </div>
+
+              <img
+                src={certData.stampedPreviewUrl}
+                alt="Certificat Martor Vizual Online"
+                className="mx-auto max-h-96 rounded-lg border border-slate-800"
+              />
+
+              <a
+                href={certData.stampedPreviewUrl}
+                download={`MartorVizual-Certificat-${certData.certId}.png`}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+              >
+                <Download className="h-4 w-4" />
+                Descarcă Imaginea Certificată (PNG)
+              </a>
+            </div>
+          ) : !hasPaidCredit ? (
             <div className="flex flex-col items-center justify-center rounded-xl border-2 border-emerald-500/40 bg-slate-950/80 p-7 text-center sm:p-9">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
                 <CreditCard className="h-7 w-7" />
@@ -542,56 +627,7 @@ export default function Hero() {
               />
             </label>
           )}
-
-          {certData && (
-            <div className="mt-6 space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Certificat Emis · ID: {certData.certId}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCertData(null);
-                    if (fileInputRef.current) fileInputRef.current.value = '';
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  Certificare nouă (10 LEI)
-                </button>
-              </div>
-
-              <div className="grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
-                <div className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>{certData.roTimeText} (RO)</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-sky-400" />
-                  <span>{certData.gpsText}</span>
-                </div>
-              </div>
-
-              <img
-                src={certData.stampedPreviewUrl}
-                alt="Certificat Martor Vizual Online"
-                className="mx-auto max-h-96 rounded-lg border border-slate-800"
-              />
-
-              <a
-                href={certData.stampedPreviewUrl}
-                download={`MartorVizual-Certificat-${certData.certId}.png`}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-              >
-                <Download className="h-4 w-4" />
-                Descarcă Imaginea Certificată (PNG)
-              </a>
-            </div>
-          )}
         </div>
-
 
                 <div className="mt-14">
           <h2 className="text-center text-xl font-extrabold text-white sm:text-2xl">
