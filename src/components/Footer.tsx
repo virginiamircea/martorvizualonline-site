@@ -7,7 +7,7 @@ interface FooterProps {
 
 export default function Footer({ onLegal }: FooterProps) {
   const { t } = useLanguage();
-  const contactEmail = 'contact@notarhash.com';
+  const contactEmail = 'contact@martorvizualonline.ro';
 
   const productLinks = [
     { href: '#how-it-works', label: t.navHowItWorks },
@@ -25,7 +25,7 @@ export default function Footer({ onLegal }: FooterProps) {
                 <ShieldCheck className="h-5 w-5 text-navy-900" />
               </span>
               <span className="font-serif text-lg font-bold text-white">
-                Notar<span className="text-gold-400">Hash</span>
+                Martor<span className="text-gold-400">VizualOnline.ro</span>
               </span>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-relaxed text-slate-400">
@@ -100,12 +100,11 @@ export default function Footer({ onLegal }: FooterProps) {
         <div className="mt-12 border-t border-white/10 pt-6">
           <p className="text-xs leading-relaxed text-slate-500">{t.footerDisclaimer}</p>
           <p className="mt-3 text-xs text-slate-500">
-            © {new Date().getFullYear()} NotarHash.com · H &amp; Q SATBOOK S.R.L. · {t.footerCompliance}
+            © {new Date().getFullYear()} MartorVizualOnline.ro · H &amp; Q SATBOOK S.R.L. · {t.footerCompliance}
           </p>
         </div>
       </div>
     </footer>
   );
 }
-
 

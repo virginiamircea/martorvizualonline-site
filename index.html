@@ -1,26 +1,86 @@
 <!doctype html>
-<html lang="en">
+<html lang="ro">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>notarHash.com — Certified Timestamp & SHA-256 Cryptographic Proof</title>
-    <meta name="description" content="notarHash.com — Protect your documents with an immutable SHA-256 cryptographic proof and certified timestamp." />
+    <title>MartorVizualOnline.ro — Dată certă online, probă foto și dovadă SHA-256</title>
+    <meta name="description" content="Transformă orice fotografie sau imagine salvată în telefon într-o probă digitală cu dată certă, oră exactă (RO), coordonate GPS și amprentă criptografică SHA-256. Prima certificare gratuită." />
+    <meta name="keywords" content="dată certă online, dovadă foto instanță, martor vizual online, amprentă SHA-256, certificare fotografie GPS, probă digitală proces, drepturi de autor foto, Legea 214/2024, eIDAS" />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large" />
+    <link rel="canonical" href="https://martorvizualonline.ro" />
+    <link rel="alternate" hreflang="ro" href="https://martorvizualonline.ro" />
+    <link rel="alternate" hreflang="en" href="https://notarhash.com" />
+    <link rel="alternate" hreflang="x-default" href="https://notarhash.com" />
 
-    <!-- Open Graph / Social Media Preview -->
+    <!-- Open Graph / Previzualizare WhatsApp, Facebook, LinkedIn -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://notarhash.com" />
-    <meta property="og:title" content="notarHash.com — Certified Timestamp & SHA-256 Cryptographic Proof" />
-    <meta property="og:description" content="Protect your documents with SHA-256 cryptographic proof and certified timestamp." />
-    <meta property="og:image" content="https://notarhash.com/banner-notarhash.png" />
+    <meta property="og:locale" content="ro_RO" />
+    <meta property="og:site_name" content="MartorVizualOnline.ro" />
+    <meta property="og:url" content="https://martorvizualonline.ro" />
+    <meta property="og:title" content="MartorVizualOnline.ro — Dată certă online și dovadă foto SHA-256" />
+    <meta property="og:description" content="Certifică instant orice fotografie din telefon (JPG, PNG, HEIC) cu dată certă, oră exactă, coordonate GPS și hash SHA-256. Prima certificare este GRATUITĂ." />
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="notarHash.com — Certified Timestamp & SHA-256 Cryptographic Proof" />
-    <meta name="twitter:description" content="Protect your documents with SHA-256 cryptographic proof and certified timestamp." />
-    <meta name="twitter:image" content="https://notarhash.com/banner-notarhash.png" />
+    <meta name="twitter:title" content="MartorVizualOnline.ro — Dată certă online și dovadă foto SHA-256" />
+    <meta name="twitter:description" content="Certifică instant orice fotografie din telefon (JPG, PNG, HEIC) cu dată certă, oră exactă, coordonate GPS și hash SHA-256." />
+
+    <!-- Schema Markup JSON-LD pentru Google (Aplicație + Întrebări Frecvente) -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareApplication",
+            "name": "MartorVizualOnline.ro",
+            "applicationCategory": "BusinessApplication",
+            "operatingSystem": "Web, Android, iOS",
+            "inLanguage": "ro",
+            "url": "https://martorvizualonline.ro",
+            "description": "Serviciu online de certificare foto și imagini cu dată certă, oră exactă, coordonate GPS și amprentă criptografică SHA-256, conform Regulamentului UE 910/2014 (eIDAS) și Legii nr. 214/2024.",
+            "offers": {
+              "@type": "Offer",
+              "price": "10.00",
+              "priceCurrency": "RON",
+              "description": "Prima certificare gratuită, apoi 10 LEI per certificare (fără abonament)."
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "Are valoare legală data certă electronică și amprenta SHA-256 în România?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Da. Conform Regulamentului (UE) nr. 910/2014 (eIDAS) Art. 46, Legii nr. 214/2024 și Codului de Procedură Civilă (Art. 266, 282-284, 341), unui document sau unei probe pe suport informatic nu i se poate refuza admisibilitatea ca probă în instanță doar pentru că este în format electronic."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Ce formate de fotografii pot certifica și cât costă?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Poți certifica orice fotografie sau captură de ecran salvată în telefon (format JPG, PNG, HEIC, HEIF, maximum 10 MB). Prima certificare este gratuită, iar următoarele costă 10 LEI per document, fără abonament lunar."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "Cum demonstrează certificatul că fotografia nu a fost modificată?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Sistemul calculează amprenta matematică unică SHA-256 a imaginii originale. Dacă se modifică măcar un singur pixel din fotografie, codul SHA-256 se schimbă complet, iar verificarea publică 24/7 detectează imediat alterarea."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
+

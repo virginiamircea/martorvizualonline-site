@@ -15,6 +15,7 @@ import {
   Home,
   FileCheck2,
   CreditCard,
+  Gift,
 } from 'lucide-react';
 import { useCertificates } from '@/lib/db';
 import {
@@ -31,19 +32,63 @@ interface CertData {
   stampedPreviewUrl: string;
   finalStampedHash: string;
   gpsText: string;
-  utcTimeText: string;
+  roTimeText: string;
+}
+
+function checkFreeTrialUsed(): boolean {
+  try {
+    if (localStorage.getItem('mvo_free_used') === '1') return true;
+  } catch {
+    // Ignoră
+  }
+  try {
+    if (sessionStorage.getItem('mvo_free_used') === '1') return true;
+  } catch {
+    // Ignoră
+  }
+  try {
+    if (document.cookie.split('; ').some((row) => row.startsWith('mvo_free_used=1'))) {
+      return true;
+    }
+  } catch {
+    // Ignoră
+  }
+  return false;
+}
+
+function markFreeTrialAsUsed(): void {
+  try {
+    localStorage.setItem('mvo_free_used', '1');
+  } catch {
+    // Ignoră
+  }
+  try {
+    sessionStorage.setItem('mvo_free_used', '1');
+  } catch {
+    // Ignoră
+  }
+  try {
+    document.cookie = 'mvo_free_used=1; path=/; max-age=31536000; SameSite=Lax';
+  } catch {
+    // Ignoră
+  }
 }
 
 export default function Hero() {
   const { addCertificate } = useCertificates();
 
+  const [isFreeTrialAvailable, setIsFreeTrialAvailable] = useState<boolean>(
+    () => !checkFreeTrialUsed()
+  );
+
   const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem('nh_paid_credit') === '1';
+      return sessionStorage.getItem('nh_paid_credit') === '1' || !checkFreeTrialUsed();
     } catch {
-      return false;
+      return !checkFreeTrialUsed();
     }
   });
+
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [isRedirectingPayment, setIsRedirectingPayment] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
@@ -53,6 +98,7 @@ export default function Hero() {
   const [certData, setCertData] = useState<CertData | null>(null);
   const [cachedGps, setCachedGps] = useState<string | null>(null);
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'searching' | 'ok' | 'denied'>('idle');
+  const [gpsHelpMessage, setGpsHelpMessage] = useState('');
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -61,7 +107,7 @@ export default function Hero() {
     const canceled = params.get('payment_canceled');
 
     if (canceled) {
-      setPaymentMessage('Payment was canceled. You can retry whenever you want.');
+      setPaymentMessage('Plata a fost anulată. Poți relua oricând dorești.');
       window.history.replaceState({}, '', window.location.pathname);
       return;
     }
@@ -80,17 +126,17 @@ export default function Hero() {
             try {
               sessionStorage.setItem('nh_paid_credit', '1');
             } catch {
-              // Ignore storage errors
+              // Ignoră
             }
             setPaymentMessage('');
           } else {
             setPaymentMessage(
-              'Payment could not be confirmed yet. If you completed the payment, please refresh the page.'
+              'Plata nu a putut fi confirmată încă. Dacă ai plătit, reîncarcă pagina.'
             );
           }
         })
         .catch(() => {
-          setPaymentMessage('Error verifying Stripe payment.');
+          setPaymentMessage('Eroare la verificarea plății Stripe.');
         })
         .finally(() => {
           setIsVerifyingPayment(false);
@@ -116,9 +162,9 @@ export default function Hero() {
         window.location.href = data.url;
         return;
       }
-      setPaymentMessage(data.error || 'Could not start Stripe payment.');
+      setPaymentMessage(data.error || 'Nu s-a putut iniția plata Stripe.');
     } catch {
-      setPaymentMessage('Connection error with payment server.');
+      setPaymentMessage('Eroare de conexiune cu serverul de plată.');
     } finally {
       setIsRedirectingPayment(false);
     }
@@ -129,31 +175,78 @@ export default function Hero() {
       try {
         if (typeof navigator === 'undefined' || !navigator.geolocation) {
           setGpsStatus('denied');
-          resolve('Device without GPS module');
+          resolve('Dispozitiv fără modul GPS');
           return;
         }
         setGpsStatus('searching');
+        setGpsHelpMessage('');
+
+        const onPositionSuccess = (pos: GeolocationPosition) => {
+          const lat = pos.coords.latitude;
+          const lng = pos.coords.longitude;
+          const acc = Math.round(pos.coords.accuracy);
+          const coords = `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m)`;
+          setCachedGps(coords);
+          setGpsStatus('ok');
+          setGpsHelpMessage('');
+          resolve(coords);
+        };
+
+        // Treapta 1: GPS de mare precizie (10 secunde), apoi fallback automat pe Wi-Fi / rețea
         navigator.geolocation.getCurrentPosition(
-          (pos) => {
-            const lat = pos.coords.latitude;
-            const lng = pos.coords.longitude;
-            const acc = Math.round(pos.coords.accuracy);
-            const coords = `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${acc}m)`;
-            setCachedGps(coords);
-            setGpsStatus('ok');
-            resolve(coords);
+          onPositionSuccess,
+          (err) => {
+            if (err.code === 1) {
+              setGpsStatus('denied');
+              setGpsHelpMessage(
+                'Browserul are locația blocată pentru acest site. Apasă pe iconița din stânga adresei web (martorvizualonline.ro) -> Permisiuni -> Locație: Permite.'
+              );
+              resolve('Permisiune locație refuzată în browser');
+              return;
+            }
+            // Treapta 2: Localizare rapidă prin rețea / Wi-Fi (ideală în interiorul clădirilor)
+            navigator.geolocation.getCurrentPosition(
+              onPositionSuccess,
+              (fallbackErr) => {
+                setGpsStatus('denied');
+                if (fallbackErr.code === 1) {
+                  setGpsHelpMessage(
+                    'Browserul are locația blocată. Activează Permisiuni -> Locație: Permite din bara de sus.'
+                  );
+                  resolve('Permisiune locație refuzată în browser');
+                } else {
+                  setGpsHelpMessage(
+                    'Semnal GPS slab în interior. Încearcă lângă o fereastră sau verifică dacă Locația telefonului este pornită.'
+                  );
+                  resolve('Semnal GPS indisponibil temporar');
+                }
+              },
+              { enableHighAccuracy: false, timeout: 8000, maximumAge: 120000 }
+            );
           },
-          () => {
-            setGpsStatus('denied');
-            resolve('Location not authorized in browser');
-          },
-          { enableHighAccuracy: false, timeout: 6000, maximumAge: 60000 }
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
         );
       } catch {
         setGpsStatus('denied');
-        resolve('Location unavailable');
+        resolve('Locație indisponibilă');
       }
     });
+  };
+
+  const formatRomaniaTime = (isoUtc: string): string => {
+    try {
+      return new Intl.DateTimeFormat('ro-RO', {
+        timeZone: 'Europe/Bucharest',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit',
+      }).format(new Date(isoUtc));
+    } catch {
+      return isoUtc;
+    }
   };
 
   const decodeAnyPhoto = async (file: File): Promise<ImageBitmap | HTMLImageElement | null> => {
@@ -166,7 +259,7 @@ export default function Hero() {
       lowerName.endsWith('.heif');
 
     if (isHeic) {
-      setStatusMessage('Processing HEIC/HEIF photo...');
+      setStatusMessage('Se procesează fotografia HEIC/HEIF...');
       try {
         const heicUrl = ['https://esm.sh', 'heic2any@0.0.4'].join('/');
         const mod = await Promise.race([
@@ -181,7 +274,7 @@ export default function Hero() {
         });
         workingBlob = Array.isArray(converted) ? converted[0] : converted;
       } catch {
-        // Fallback to native decoding
+        // Fallback la decodare nativă
       }
     }
 
@@ -189,7 +282,7 @@ export default function Hero() {
       try {
         return await createImageBitmap(workingBlob);
       } catch {
-        // Fallback to HTMLImageElement
+        // Fallback la HTMLImageElement
       }
     }
 
@@ -219,7 +312,7 @@ export default function Hero() {
     certId: string,
     origResult: HashResult,
     gpsText: string,
-    utcTimeText: string
+    roTimeText: string
   ): Promise<Blob> => {
     return new Promise((resolve) => {
       const canvas = document.createElement('canvas');
@@ -269,23 +362,27 @@ export default function Hero() {
 
       ctx.fillStyle = '#10b981';
       ctx.font = 'bold 24px sans-serif';
-      ctx.fillText(`NOTARHASH VISUAL WITNESS · ID: ${certId}`, padX, curY);
+      ctx.fillText(`MARTOR VIZUAL DIGITAL · ID: ${certId}`, padX, curY);
 
       curY += 36;
       ctx.fillStyle = '#f8fafc';
       ctx.font = '600 18px sans-serif';
-      ctx.fillText(`Certified Timestamp (UTC): ${utcTimeText}`, padX, curY);
+      ctx.fillText(
+        `Dată și oră certă: ${roTimeText} (RO) · ${formatUtc(origResult.timestampUtc)}`,
+        padX,
+        curY
+      );
 
       curY += 30;
       ctx.fillStyle = '#7dd3fc';
       ctx.font = '600 18px sans-serif';
-      ctx.fillText(`GPS Coordinates: ${gpsText}`, padX, curY);
+      ctx.fillText(`Coordonate GPS: ${gpsText}`, padX, curY);
 
       curY += 30;
       ctx.fillStyle = '#cbd5e1';
       ctx.font = '16px sans-serif';
       ctx.fillText(
-        `Original File: ${origResult.fileName} (${formatFileSize(origResult.fileSize)})`,
+        `Fișier original: ${origResult.fileName} (${formatFileSize(origResult.fileSize)})`,
         padX,
         curY
       );
@@ -299,7 +396,7 @@ export default function Hero() {
       ctx.fillStyle = '#64748b';
       ctx.font = '13px sans-serif';
       ctx.fillText(
-        'Publicly verifiable 24/7 at notarhash.com · EU eIDAS Reg. 910/2014 Compliant',
+        'Verificabil public 24/7 pe martorvizualonline.ro · Conform Reg. UE 910/2014 (eIDAS) & CPC Art. 282-284',
         padX,
         curY
       );
@@ -320,7 +417,7 @@ export default function Hero() {
     }
 
     if (file.size > 10 * 1024 * 1024) {
-      alert('The photo or image exceeds the 10 MB maximum limit.');
+      alert('Fotografia sau imaginea depășește limita maximă de 10 MB.');
       e.target.value = '';
       return;
     }
@@ -330,7 +427,7 @@ export default function Hero() {
       URL.revokeObjectURL(certData.stampedPreviewUrl);
     }
     setCertData(null);
-    setStatusMessage('Computing SHA-256 fingerprint, GPS location, and applying visual apostille...');
+    setStatusMessage('Se calculează amprenta SHA-256, locația GPS și se aplică apostila vizuală...');
 
     try {
       const [origResult, gpsText, loadedSource] = await Promise.all([
@@ -340,8 +437,8 @@ export default function Hero() {
       ]);
 
       const certId = generateCertificateId();
-      const utcTimeText = formatUtc(origResult.timestampUtc);
-      const blob = await generateStampedBlob(loadedSource, certId, origResult, gpsText, utcTimeText);
+      const roTimeText = formatRomaniaTime(origResult.timestampUtc);
+      const blob = await generateStampedBlob(loadedSource, certId, origResult, gpsText, roTimeText);
 
       const buffer = await blob.arrayBuffer();
       const digest = await crypto.subtle.digest('SHA-256', buffer);
@@ -360,15 +457,17 @@ export default function Hero() {
           gps: gpsText,
         });
       } catch {
-        // Ignore if local storage is full
+        // Ignoră eroarea dacă stocarea locală este plină
       }
 
-      // Consume the paid credit after issuing the certificate
+      // Marchează definitiv utilizarea creditului gratuit / plătit
+      markFreeTrialAsUsed();
       setHasPaidCredit(false);
+      setIsFreeTrialAvailable(false);
       try {
         sessionStorage.removeItem('nh_paid_credit');
       } catch {
-        // Ignore
+        // Ignoră
       }
 
       const previewUrl = URL.createObjectURL(blob);
@@ -378,11 +477,14 @@ export default function Hero() {
         stampedPreviewUrl: previewUrl,
         finalStampedHash,
         gpsText,
-        utcTimeText,
+        roTimeText,
       });
     } finally {
       setIsProcessing(false);
       setStatusMessage('');
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
     }
   };
 
@@ -392,13 +494,14 @@ export default function Hero() {
         <div className="mb-10 text-center">
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-4 py-1.5 text-xs font-semibold text-emerald-300 sm:text-sm">
             <ShieldCheck className="h-4 w-4" />
-            Accepted &amp; recognized in court · Mobile &amp; Image Certification
+            Acceptată și recunoscută în instanță · Certificare Foto &amp; Imagine
           </span>
           <h1 className="mt-5 text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-            Instant Online Visual Witness
+            Martor Vizual Instant Online
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
-            Upload a saved photo or image from your phone (Android or iPhone) and turn it into digital evidence with certified date, exact UTC time, GPS coordinates, and SHA-256 hash — €2.
+            Încarcă orice fotografie sau imagine salvată în telefon (Android și iPhone) și transform-o într-o probă digitală cu dată certă, oră exactă, GPS și amprentă SHA-256 —{' '}
+            <span className="font-bold text-emerald-400">Prima certificare GRATUITĂ</span>, apoi 10 LEI.
           </p>
         </div>
 
@@ -406,7 +509,11 @@ export default function Hero() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
               <Upload className="h-5 w-5" />
-              <span>Upload saved photo or image from your phone · €2</span>
+              <span>
+                {isFreeTrialAvailable
+                  ? 'Prima certificare este GRATUITĂ · Testează acum'
+                  : 'Încarcă fotografia salvată din telefon · 10 LEI'}
+              </span>
             </div>
             <button
               type="button"
@@ -417,10 +524,16 @@ export default function Hero() {
               {gpsStatus === 'ok'
                 ? cachedGps
                 : gpsStatus === 'searching'
-                ? 'Locating GPS...'
-                : 'Enable GPS location'}
+                ? 'Se caută GPS...'
+                : 'Activează locația GPS'}
             </button>
           </div>
+
+          {gpsHelpMessage && (
+            <div className="mb-4 rounded-xl border border-sky-500/40 bg-sky-500/10 p-3.5 text-center text-xs text-sky-200 sm:text-sm">
+              {gpsHelpMessage}
+            </div>
+          )}
 
           {paymentMessage && (
             <div className="mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-center text-sm text-amber-200">
@@ -432,23 +545,69 @@ export default function Hero() {
             <div className="flex flex-col items-center justify-center rounded-xl border border-emerald-500/30 bg-slate-950/70 p-8 text-center">
               <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
               <p className="mt-3 text-base font-bold text-white">
-                Confirming €2 Stripe payment...
+                Se confirmă plata de 10 LEI cu Stripe...
               </p>
             </div>
-          ) : !hasPaidCredit && !certData ? (
+          ) : certData ? (
+            <div className="space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
+                  <CheckCircle2 className="h-4 w-4" />
+                  Certificat Emis · ID: {certData.certId}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCertData(null);
+                    if (fileInputRef.current) fileInputRef.current.value = '';
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-semibold text-slate-200 transition hover:border-emerald-500/50 hover:text-white"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Certificare nouă (10 LEI)
+                </button>
+              </div>
+
+              <div className="grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
+                <div className="flex items-center gap-1.5">
+                  <Clock className="h-3.5 w-3.5 text-emerald-400" />
+                  <span>{certData.roTimeText} (RO)</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-sky-400" />
+                  <span>{certData.gpsText}</span>
+                </div>
+              </div>
+
+              <img
+                src={certData.stampedPreviewUrl}
+                alt="Certificat Martor Vizual Online"
+                className="mx-auto max-h-96 rounded-lg border border-slate-800"
+              />
+
+              <a
+                href={certData.stampedPreviewUrl}
+                download={`MartorVizual-Certificat-${certData.certId}.png`}
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
+              >
+                <Download className="h-4 w-4" />
+                Descarcă Imaginea Certificată (PNG)
+              </a>
+            </div>
+          ) : !hasPaidCredit ? (
             <div className="flex flex-col items-center justify-center rounded-xl border-2 border-emerald-500/40 bg-slate-950/80 p-7 text-center sm:p-9">
               <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
                 <CreditCard className="h-7 w-7" />
               </div>
               <h2 className="mt-4 text-xl font-extrabold text-white sm:text-2xl">
-                Step 1: Pay the single fee of €2
+                Pasul 1: Achită taxa unică de 10 LEI
               </h2>
               <p className="mt-2 max-w-lg text-sm text-slate-300">
-                Secure payment by card, Apple Pay, or Google Pay. Right after confirmation, uploading your saved photo or image from your phone unlocks immediately.
+                Plată securizată cu cardul, Apple Pay sau Google Pay. Imediat după confirmare se deblochează încărcarea fotografiei salvate din telefon.
               </p>
               <p className="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-sky-500/30 bg-sky-500/10 px-3.5 py-2 text-xs font-semibold text-sky-300 sm:text-sm">
                 <MapPin className="h-4 w-4 shrink-0 text-sky-400" />
-                Important: Location (GPS) must be enabled on your phone before uploading the saved image.
+                Important: Trebuie să ai Locația (GPS) activată pe telefon înainte de a încărca fotografia.
               </p>
               <button
                 type="button"
@@ -461,11 +620,18 @@ export default function Hero() {
                 ) : (
                   <CreditCard className="h-5 w-5" />
                 )}
-                Pay €2 &amp; Upload Saved Image
+                Plătește 10 LEI și Încarcă Fotografia
               </button>
             </div>
           ) : (
-            <label className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-500/50 bg-slate-950/70 p-8 text-center transition hover:border-emerald-400 hover:bg-slate-950">
+            <label
+              onClick={() => {
+                if (!cachedGps && gpsStatus !== 'searching') {
+                  void requestGpsNow();
+                }
+              }}
+              className="flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-emerald-500/50 bg-slate-950/70 p-8 text-center transition hover:border-emerald-400 hover:bg-slate-950"
+            >
               {isProcessing ? (
                 <>
                   <Loader2 className="h-10 w-10 animate-spin text-emerald-400" />
@@ -474,17 +640,26 @@ export default function Hero() {
               ) : (
                 <>
                   <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Payment confirmed · 1 Certification ready
+                    {isFreeTrialAvailable ? (
+                      <>
+                        <Gift className="h-3.5 w-3.5" />
+                        Prima certificare este GRATUITĂ · 1 Credit gratuit pregătit
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Plată confirmată · 1 Certificare disponibilă
+                      </>
+                    )}
                   </span>
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
                     <Upload className="h-7 w-7" />
                   </div>
                   <p className="mt-4 text-base font-bold text-white sm:text-lg">
-                    Upload saved photo or image from your phone gallery
+                    Încarcă fotografia sau imaginea salvată din galeria telefonului
                   </p>
                   <p className="mt-1 text-xs text-slate-400 sm:text-sm">
-                    Select an existing file from your Android / iPhone (JPG, PNG, HEIC) · max. 10 MB
+                    Selectează fișierul existent din Android / iPhone (JPG, PNG, HEIC) · max. 10 MB
                   </p>
                 </>
               )}
@@ -497,119 +672,71 @@ export default function Hero() {
               />
             </label>
           )}
-
-                    {certData && (
-            <div className="mt-6 space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" />
-                  Certificate Issued · ID: {certData.certId}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCertData(null);
-                    if (fileInputRef.current) fileInputRef.current.value = '';
-                  }}
-                  className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-white"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  New certification (€2)
-                </button>
-              </div>
-
-              <div className="grid gap-2 text-xs text-slate-300 sm:grid-cols-2">
-                <div className="flex items-center gap-1.5">
-                  <Clock className="h-3.5 w-3.5 text-emerald-400" />
-                  <span>{certData.utcTimeText}</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-sky-400" />
-                  <span>{certData.gpsText}</span>
-                </div>
-              </div>
-
-              <img
-                src={certData.stampedPreviewUrl}
-                alt="NotarHash Visual Witness Certificate"
-                className="mx-auto max-h-96 rounded-lg border border-slate-800"
-              />
-
-              <a
-                href={certData.stampedPreviewUrl}
-                download={`NotarHash-Certificate-${certData.certId}.png`}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
-              >
-                <Download className="h-4 w-4" />
-                Download Certified Image (PNG)
-              </a>
-            </div>
-          )}
         </div>
 
-        <div className="mt-14">
+                <div className="mt-14">
           <h2 className="text-center text-xl font-extrabold text-white sm:text-2xl">
-            What you can use the Instant Online Visual Witness for:
+            Pentru ce poți folosi Martorul Vizual Instant Online:
           </h2>
 
           <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-amber-400">
                 <Car className="h-6 w-6 shrink-0" />
-                <h3 className="text-base font-bold text-white">Traffic Fines &amp; Car Accidents</h3>
+                <h3 className="text-base font-bold text-white">Amenzi rutiere &amp; Accidente auto</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Document road conditions, missing traffic signs, vehicle damage, and exact GPS location immediately after an incident.
+                Documentează starea drumului, lipsa indicatoarelor rutiere, avariile vehiculului și locația GPS exactă imediat după incident.
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-rose-400">
                 <AlertTriangle className="h-6 w-6 shrink-0" />
-                <h3 className="text-base font-bold text-white">Insurance Claims &amp; Damages</h3>
+                <h3 className="text-base font-bold text-white">Daune &amp; Dosare de asigurare</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Provide insurers with tamper-proof visual evidence showing the exact date, time, and location of property or vehicle damage.
+                Oferă asigurătorilor dovezi vizuale imposibil de falsificat, cu data, ora exactă și locul producerii avariei.
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-sky-400">
                 <HardHat className="h-6 w-6 shrink-0" />
-                <h3 className="text-base font-bold text-white">Construction &amp; Field Works</h3>
+                <h3 className="text-base font-bold text-white">Construcții &amp; Lucrări pe teren</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Certify project milestones, deliveries, and on-site conditions with verifiable timestamps and coordinates.
+                Certifică etapele lucrărilor, livrările de materiale și starea șantierului cu marcă temporală și coordonate GPS.
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-emerald-400">
                 <Home className="h-6 w-6 shrink-0" />
-                <h3 className="text-base font-bold text-white">Rentals &amp; Property Handover</h3>
+                <h3 className="text-base font-bold text-white">Închirieri &amp; Predare-primire</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Record the exact condition of an apartment, office, or rental vehicle at check-in and check-out to prevent disputes.
+                Consemnează starea exactă a unui apartament, spațiu comercial sau autoturism închiriat la predare și la returnare.
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-purple-400">
                 <FileCheck2 className="h-6 w-6 shrink-0" />
-                <h3 className="text-base font-bold text-white">Intellectual Property &amp; Prototypes</h3>
+                <h3 className="text-base font-bold text-white">Proprietate intelectuală &amp; Prototipuri</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Establish undeniable proof of existence and prior creation for designs, artworks, products, and physical prototypes.
+                Stabilește dovada incontestabilă a anteriorității și existenței pentru schițe, creații, produse și prototipuri.
               </p>
             </div>
 
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-teal-400">
                 <Scale className="h-6 w-6 shrink-0" />
-                <h3 className="text-base font-bold text-white">Legal &amp; Contractual Evidence</h3>
+                <h3 className="text-base font-bold text-white">Probe juridice &amp; Contractuale</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Preserve visual proof of deliveries, defects, or public notices with cryptographic SHA-256 integrity.
+                Păstrează dovezi vizuale ale livrărilor, neconformităților sau afișărilor publice cu integritate criptografică SHA-256.
               </p>
             </div>
           </div>
@@ -618,27 +745,27 @@ export default function Hero() {
             <div className="flex items-center gap-3 text-emerald-400">
               <Scale className="h-6 w-6 shrink-0" />
               <h3 className="text-base font-extrabold uppercase tracking-wider text-white sm:text-lg">
-                Legal Basis — Accepted and Recognized as Evidence in Court:
+                Temeiul legal — Acceptată și recunoscută ca probă în instanță:
               </h3>
             </div>
             <ul className="mt-4 space-y-3 text-sm leading-relaxed text-slate-200 sm:text-base">
               <li>
                 <strong className="text-emerald-300">
-                  EU Regulation No. 910/2014 (eIDAS) – Art. 46:
+                  Regulamentul (UE) nr. 910/2014 (eIDAS) – Art. 46:
                 </strong>{' '}
-                “An electronic document shall not be denied legal effect and admissibility as evidence in legal proceedings solely on the grounds that it is in electronic form.”
+                „Unui document electronic nu i se refuză efectele juridice și admisibilitatea ca probă în procedurile judiciare doar din motivul că este în format electronic.”
               </li>
               <li>
                 <strong className="text-emerald-300">
-                  International Electronic Evidence Standards (UNCITRAL Model Law):
+                  Legea nr. 214/2024 (România):
                 </strong>{' '}
-                Recognizes electronic records and digital timestamps when reliable cryptographic methods ensure data integrity from the moment the record was first generated.
+                Reglementează utilizarea semnăturii electronice, a mărcii temporale și a serviciilor de încredere, confirmând efectele juridice și utilizarea probelor electronice în fața instanțelor.
               </li>
               <li>
                 <strong className="text-emerald-300">
-                  SHA-256 Cryptographic Integrity (NIST FIPS 180-4):
+                  Codul de Procedură Civilă (Art. 266, Art. 282–284 &amp; Art. 341) și Codul de Procedură Penală (Art. 97 &amp; Art. 198):
                 </strong>{' '}
-                Provides mathematical certainty that the photograph, UTC timestamp, and GPS coordinates have not been altered by even a single pixel since certification.
+                Recunosc înscrisurile pe suport informatic și mijloacele materiale de probă (fotografii, date digitale) atunci când prezintă garanții serioase de integritate a conținutului (amprenta SHA-256, data/ora certă și coordonatele GPS), apreciate de instanță în ansamblul probelor.
               </li>
             </ul>
           </div>

@@ -22,7 +22,7 @@ export default function Header({ onLegal }: HeaderProps) {
             <ShieldCheck className="h-5 w-5 text-navy-900" />
           </span>
           <span className="font-serif text-lg font-bold tracking-tight text-white">
-            Notar<span className="text-gold-400">Hash</span>
+            Martor<span className="text-gold-400">VizualOnline.ro</span>
           </span>
         </a>
 

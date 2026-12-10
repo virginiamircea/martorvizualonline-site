@@ -17,7 +17,7 @@ export const Verification: React.FC = () => {
       const hashHex = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
       setFileHash(hashHex);
     } catch (error) {
-      console.error('Error computing SHA-256 hash:', error);
+      console.error('Eroare la calcularea hash-ului SHA-256:', error);
     } finally {
       setIsCalculating(false);
     }
@@ -41,20 +41,20 @@ export const Verification: React.FC = () => {
         <div className="text-center mb-10">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-sm font-medium mb-4">
             <ShieldCheck className="w-4 h-4" />
-            100% Local Independent Verification
+            Verificare Independentă 100% Locală
           </div>
           <h2 className="text-3xl font-bold text-white mb-4">
-            Verify the Authenticity of a Photo / Image
+            Verifică Autenticitatea unei Fotografii / Imagini
           </h2>
           <p className="text-slate-400 max-w-2xl mx-auto">
-            Upload the original photo or image from your device and paste the SHA-256 fingerprint from your NotarHash certificate. Your image never leaves your device.
+            Încarcă fotografia sau imaginea originală din telefon și lipește amprenta SHA-256 din certificatul tău MartorVizualOnline.ro. Imaginea nu părăsește niciodată dispozitivul tău.
           </p>
         </div>
 
         <div className="bg-slate-800/50 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl space-y-6">
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">
-              1. Select the photo or image you want to verify
+              1. Selectează fotografia sau imaginea pe care dorești să o verifici
             </label>
             <label className="flex flex-col items-center justify-center w-full h-36 border-2 border-dashed border-slate-600 hover:border-emerald-500 rounded-xl cursor-pointer bg-slate-900/50 transition-colors">
               <div className="flex flex-col items-center justify-center pt-5 pb-6">
@@ -63,16 +63,16 @@ export const Verification: React.FC = () => {
                   {fileName ? (
                     <span className="font-semibold text-emerald-400">{fileName}</span>
                   ) : (
-                    <span>Click to select the photo or image from your phone or computer</span>
+                    <span>Click pentru a alege fotografia sau imaginea din telefon</span>
                   )}
                 </p>
                 <p className="text-xs text-slate-500 mt-1">
-                  Supported formats: HEIC, JPG, PNG
+                  Formate acceptate: HEIC, JPG, PNG
                 </p>
               </div>
               <input
                 type="file"
-                accept="image/*"
+                accept=".jpg,.jpeg,.png,.heic,.heif,image/jpeg,image/png,image/heic,image/heif"
                 className="hidden"
                 onChange={handleFileChange}
               />
@@ -81,14 +81,14 @@ export const Verification: React.FC = () => {
 
           {isCalculating && (
             <div className="text-center text-sm text-emerald-400 animate-pulse">
-              Computing SHA-256 cryptographic fingerprint...
+              Se calculează amprenta criptografică SHA-256...
             </div>
           )}
 
           {fileHash && (
             <div className="bg-slate-900/80 border border-slate-700 rounded-lg p-4">
               <span className="text-xs uppercase tracking-wider text-slate-400 block mb-1">
-                Computed SHA-256 Fingerprint:
+                Amprenta SHA-256 calculată acum:
               </span>
               <code className="text-xs md:text-sm text-emerald-400 break-all font-mono">
                 {fileHash}
@@ -98,7 +98,7 @@ export const Verification: React.FC = () => {
 
           <div>
             <label className="block text-sm font-medium text-slate-300 mb-2">
-              2. Paste the SHA-256 fingerprint from your certificate (64 characters)
+              2. Lipește amprenta SHA-256 din certificatul tău (64 caractere)
             </label>
             <div className="relative">
               <Search className="w-5 h-5 text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -106,7 +106,7 @@ export const Verification: React.FC = () => {
                 type="text"
                 value={expectedHash}
                 onChange={(e) => setExpectedHash(e.target.value)}
-                placeholder="e.g. e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+                placeholder="Ex: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
                 className="w-full pl-10 pr-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 font-mono text-sm"
               />
             </div>
@@ -125,10 +125,10 @@ export const Verification: React.FC = () => {
                   <FileCheck className="w-6 h-6 text-emerald-400 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="font-semibold text-emerald-400">
-                      AUTHENTIC &amp; UNMODIFIED PHOTO / IMAGE
+                      FOTOGRAFIE / IMAGINE AUTENTICĂ ȘI NEMODIFICATĂ
                     </h4>
                     <p className="text-sm mt-1">
-                      The cryptographic fingerprint of the image matches the entered code 100%. The image has not been altered (not even by a single pixel).
+                      Amprenta criptografică a imaginii corespunde 100% cu codul introdus. Imaginea nu a suferit nicio modificare (nici măcar un singur pixel).
                     </p>
                   </div>
                 </>
@@ -137,10 +137,10 @@ export const Verification: React.FC = () => {
                   <AlertCircle className="w-6 h-6 text-red-400 shrink-0 mt-0.5" />
                   <div>
                     <h4 className="font-semibold text-red-400">
-                      WARNING: FINGERPRINTS DO NOT MATCH
+                      ATENȚIE: AMPRENTELE NU CORESPUND
                     </h4>
                     <p className="text-sm mt-1">
-                      The selected image differs from the one for which the SHA-256 code was issued, or the entered hash contains an error.
+                      Imaginea selectată diferă de cea pentru care a fost emis codul SHA-256 sau codul introdus conține o eroare.
                     </p>
                   </div>
                 </>
