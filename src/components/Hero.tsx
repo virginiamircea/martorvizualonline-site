@@ -15,6 +15,7 @@ import {
   Home,
   FileCheck2,
   CreditCard,
+  Gift,
 } from 'lucide-react';
 import { useCertificates } from '@/lib/db';
 import {
@@ -37,13 +38,25 @@ interface CertData {
 export default function Hero() {
   const { addCertificate } = useCertificates();
 
-  const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(() => {
+  const [isFreeTrialAvailable, setIsFreeTrialAvailable] = useState<boolean>(() => {
     try {
-      return sessionStorage.getItem('nh_paid_credit') === '1';
+      return localStorage.getItem('mvo_free_used') !== '1';
     } catch {
-      return false;
+      return true;
     }
   });
+
+  const [hasPaidCredit, setHasPaidCredit] = useState<boolean>(() => {
+    try {
+      return (
+        sessionStorage.getItem('nh_paid_credit') === '1' ||
+        localStorage.getItem('mvo_free_used') !== '1'
+      );
+    } catch {
+      return true;
+    }
+  });
+
   const [isVerifyingPayment, setIsVerifyingPayment] = useState(false);
   const [isRedirectingPayment, setIsRedirectingPayment] = useState(false);
   const [paymentMessage, setPaymentMessage] = useState('');
@@ -379,8 +392,11 @@ export default function Hero() {
         // Ignoră eroarea dacă stocarea locală este plină
       }
 
+      // Consumă fie primul credit gratuit, fie creditul plătit prin Stripe
       setHasPaidCredit(false);
+      setIsFreeTrialAvailable(false);
       try {
+        localStorage.setItem('mvo_free_used', '1');
         sessionStorage.removeItem('nh_paid_credit');
       } catch {
         // Ignoră
@@ -413,7 +429,8 @@ export default function Hero() {
             Martor Vizual Instant Online
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-lg">
-            Încarcă orice fotografie sau imagine salvată în telefon (Android și iPhone) și transform-o într-o probă digitală cu dată certă, oră exactă, GPS și amprentă SHA-256 — 10 LEI.
+            Încarcă orice fotografie sau imagine salvată în telefon (Android și iPhone) și transform-o într-o probă digitală cu dată certă, oră exactă, GPS și amprentă SHA-256 —{' '}
+            <span className="font-bold text-emerald-400">Prima certificare GRATUITĂ</span>, apoi 10 LEI.
           </p>
         </div>
 
@@ -421,7 +438,11 @@ export default function Hero() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
             <div className="flex items-center gap-2 text-sm font-bold text-emerald-400">
               <Upload className="h-5 w-5" />
-              <span>Încarcă fotografia salvată din telefon · 10 LEI</span>
+              <span>
+                {isFreeTrialAvailable
+                  ? 'Prima certificare este GRATUITĂ · Testează acum'
+                  : 'Încarcă fotografia salvată din telefon · 10 LEI'}
+              </span>
             </div>
             <button
               type="button"
@@ -489,8 +510,17 @@ export default function Hero() {
               ) : (
                 <>
                   <span className="mb-3 inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
-                    <CheckCircle2 className="h-3.5 w-3.5" />
-                    Plată confirmată · 1 Certificare disponibilă
+                    {isFreeTrialAvailable ? (
+                      <>
+                        <Gift className="h-3.5 w-3.5" />
+                        Prima certificare este GRATUITĂ · 1 Credit gratuit pregătit
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        Plată confirmată · 1 Certificare disponibilă
+                      </>
+                    )}
                   </span>
                   <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-400">
                     <Upload className="h-7 w-7" />
@@ -513,7 +543,7 @@ export default function Hero() {
             </label>
           )}
 
-                    {certData && (
+          {certData && (
             <div className="mt-6 space-y-4 rounded-xl border border-emerald-500/40 bg-slate-950 p-5">
               <div className="flex items-center justify-between">
                 <span className="inline-flex items-center gap-1.5 text-sm font-bold text-emerald-400">
@@ -546,13 +576,13 @@ export default function Hero() {
 
               <img
                 src={certData.stampedPreviewUrl}
-                alt="Certificat Martor Vizual Digital"
+                alt="Certificat Martor Vizual Online"
                 className="mx-auto max-h-96 rounded-lg border border-slate-800"
               />
 
               <a
                 href={certData.stampedPreviewUrl}
-                download={`Martor-Vizual-${certData.certId}.png`}
+                download={`MartorVizual-Certificat-${certData.certId}.png`}
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-emerald-600/20 transition hover:bg-emerald-700"
               >
                 <Download className="h-4 w-4" />
@@ -562,19 +592,20 @@ export default function Hero() {
           )}
         </div>
 
-        <div className="mt-14">
+
+                <div className="mt-14">
           <h2 className="text-center text-xl font-extrabold text-white sm:text-2xl">
-            La ce poți folosi Martorul Vizual Instant Online:
+            Pentru ce poți folosi Martorul Vizual Instant Online:
           </h2>
 
           <div className="mt-7 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-6">
               <div className="flex items-center gap-3 text-amber-400">
                 <Car className="h-6 w-6 shrink-0" />
-                <h3 className="text-base font-bold text-white">Contestații amenzi &amp; Trafic auto</h3>
+                <h3 className="text-base font-bold text-white">Amenzi rutiere &amp; Accidente auto</h3>
               </div>
               <p className="mt-3 text-sm leading-relaxed text-slate-200">
-                Documentează starea drumului, lipsa indicatoarelor rutiere, avariile auto și locația GPS exactă imediat după un incident.
+                Documentează starea drumului, lipsa indicatoarelor rutiere, avariile vehiculului și locația GPS exactă imediat după incident.
               </p>
             </div>
 
